@@ -1,5 +1,4 @@
 ---
-import TrustBadges from '@/components/TrustBadges.astro';
 import { SITE, type Locale, getDict } from '@/lib/i18n';
 
 interface Props {
@@ -9,391 +8,91 @@ interface Props {
 const { locale } = Astro.props;
 const t = getDict(locale);
 const base = locale === 'zh' ? '/zh' : '';
-
-const qc = t.hero.quickCard;
-
-const statsList = [
-  { val: 2400, prefix: '', suffix: '+', label: t.hero.stats[0]?.l ?? 'Jobs completed' },
-  { val: 100, prefix: '', suffix: '%', label: t.hero.stats[1]?.l ?? 'On-time completion' },
-  { val: 90, prefix: '< ', suffix: ' min', label: t.hero.stats[2]?.l ?? 'Emergency dispatch' },
-];
 ---
 
 <section
-  class="grain relative overflow-hidden border-b border-ink-800 pt-16"
+  id="top"
+  class="relative overflow-hidden pt-20 pb-16 lg:py-28 min-h-[560px] flex items-center bg-[#07241c] text-white border-b border-ink-800"
   aria-labelledby="hero-heading"
 >
-  <!-- Atmosphere Background -->
-  <div class="blueprint absolute inset-0 opacity-40" aria-hidden="true"></div>
-  <div class="copper-radial absolute inset-0" aria-hidden="true"></div>
-  <div
-    class="absolute -right-32 top-1/4 size-[520px] rounded-full bg-copper-600/15 blur-3xl pointer-events-none"
-    aria-hidden="true"
-  ></div>
-  <div
-    class="absolute -left-32 bottom-10 size-[360px] rounded-full bg-copper-500/10 blur-3xl pointer-events-none"
-    aria-hidden="true"
-  ></div>
+  <!-- Background Media & Gradient Overlay -->
+  <div class="absolute inset-0 pointer-events-none overflow-hidden">
+    <img
+      src="/nexus-platform-hero.webp"
+      alt="NEXUS moving crew and truck fleet in Toronto GTA"
+      class="w-full h-full object-cover object-center lg:object-right opacity-40 lg:opacity-60 scale-105 transition-transform duration-1000"
+      loading="eager"
+      fetchpriority="high"
+    />
+    <div class="absolute inset-0 bg-gradient-to-r from-[#051c16] via-[#051c16]/90 to-transparent lg:w-3/4"></div>
+    <div class="absolute inset-0 bg-gradient-to-t from-[#051c16] via-transparent to-transparent"></div>
+  </div>
 
-  <div class="relative mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6 sm:pt-20 lg:px-8">
-    <div class="grid items-center gap-12 lg:grid-cols-12 lg:gap-8">
-      
-      <!-- ============================================================= -->
-      <!-- LEFT COLUMN: Messaging & Direct Calls to Action               -->
-      <!-- ============================================================= -->
-      <div class="lg:col-span-7">
-        <div class="inline-flex items-center gap-2 rounded-full border border-copper-500/30 bg-copper-500/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-copper-300">
-          <span class="size-2 rounded-full bg-copper-400 animate-pulse"></span>
-          {t.hero.eyebrow}
-        </div>
+  <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
+    <div class="max-w-2xl lg:max-w-3xl">
+      <!-- Eyebrow -->
+      <div class="inline-flex items-center gap-2 rounded-full border border-orange-400/40 bg-orange-500/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-orange-300 backdrop-blur-sm">
+        <span class="size-2 rounded-full bg-orange-400 animate-pulse"></span>
+        {t.hero.eyebrow}
+      </div>
 
-        <h1
-          id="hero-heading"
-          class="font-expanded mt-6 text-4xl font-black leading-[1.08] text-ink-100 sm:text-5xl lg:text-6xl"
+      <!-- Main Headline -->
+      <h1
+        id="hero-heading"
+        class="mt-6 text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.12]"
+      >
+        {t.hero.titleA}
+        <br />
+        <span class="text-orange-400">
+          {t.hero.titleB}
+        </span>
+      </h1>
+
+      <!-- Subtitle -->
+      <p class="mt-5 text-lg sm:text-xl font-medium text-emerald-100/90 leading-relaxed max-w-2xl">
+        {t.hero.sub}
+      </p>
+
+      <!-- CTAs -->
+      <div class="mt-8 flex flex-wrap items-center gap-4">
+        <a
+          href={`${base}/#platform`}
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-7 py-4 text-base font-extrabold text-white shadow-lg shadow-orange-500/30 transition-all hover:-translate-y-0.5 hover:bg-orange-600 focus:ring-4 focus:ring-orange-500/30"
         >
-          {t.hero.titleA}<br />
-          <span class="bg-gradient-to-r from-copper-200 via-copper-400 to-amber-glow bg-clip-text text-transparent">
-            {t.hero.titleB}
-          </span>
-        </h1>
+          {t.hero.ctaPrimary}
+          <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <path d="M19 14l-7 7m0 0l-7-7m7 7V3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
 
-        <p class="mt-6 max-w-xl text-base sm:text-lg leading-relaxed text-ink-300">
-          {t.hero.sub}
-        </p>
-
-        <!-- CTAs -->
-        <div class="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
-          <a
-            href={`${base}/#estimator`}
-            class="group inline-flex items-center justify-center gap-2 rounded-xl bg-copper-500 px-7 py-4 text-base font-bold text-slate-950 shadow-[0_8px_30px_-6px_rgba(201,123,61,0.6)] transition-all hover:-translate-y-0.5 hover:bg-copper-400"
-          >
-            {t.hero.ctaPrimary}
-            <svg viewBox="0 0 24 24" class="size-5 transition-transform group-hover:translate-y-0.5" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
-              <path d="M19 14l-7 7m0 0l-7-7m7 7V3" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </a>
-          <a
-            href={`tel:${SITE.phoneHref}`}
-            class="inline-flex items-center justify-center gap-2.5 rounded-xl border border-ink-600 bg-ink-900/70 px-6 py-4 text-base font-semibold text-ink-100 backdrop-blur transition-all hover:border-copper-500/60 hover:text-copper-300"
-          >
-            <svg viewBox="0 0 24 24" class="size-4 text-copper-400" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" stroke-linejoin="round" />
-            </svg>
-            <span>{t.hero.ctaSecondary}: <strong class="text-ink-100 font-bold">{SITE.phone}</strong></span>
-          </a>
-        </div>
-
-        <div class="mt-8">
-          <TrustBadges locale={locale} />
-        </div>
-
-        <!-- Stats -->
-        <dl class="mt-10 grid grid-cols-3 gap-4 border-t border-ink-800/80 pt-6">
-          {
-            statsList.map((s) => (
-              <div>
-                <dt class="order-2 text-xs text-ink-400 mt-1">{s.label}</dt>
-                <dd
-                  class="font-expanded order-1 text-2xl sm:text-3xl font-bold text-copper-300"
-                  data-countup={String(s.val)}
-                  data-prefix={s.prefix}
-                  data-suffix={s.suffix}
-                >
-                  {s.prefix}{s.val.toLocaleString('en-CA')}{s.suffix}
-                </dd>
-              </div>
-            ))
-          }
-        </dl>
+        <a
+          href={`${base}/#estimate`}
+          class="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-white/80 bg-white/10 px-7 py-4 text-base font-extrabold text-white backdrop-blur-md transition-all hover:bg-white hover:text-[#063d2d] focus:ring-4 focus:ring-white/30"
+        >
+          {t.hero.ctaSecondary}
+          <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
       </div>
 
-      <!-- ============================================================= -->
-      <!-- RIGHT COLUMN: Interactive Quick-Card (Concept #3)             -->
-      <!-- ============================================================= -->
-      <div class="lg:col-span-5" data-quick-card>
-        <div class="relative rounded-3xl border border-copper-500/30 bg-gradient-to-b from-ink-900/95 to-ink-950/95 p-6 sm:p-7 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)] backdrop-blur-xl">
-          
-          <!-- Top live status bar -->
-          <div class="flex items-center justify-between border-b border-ink-800/80 pb-4">
-            <span class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-400">
-              <span class="relative flex size-2">
-                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-                <span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
-              </span>
-              {qc.liveStatus}
-            </span>
-            <div class="flex items-center gap-2">
-              <span
-                id="qc-cycle-pill"
-                class="inline-flex items-center gap-1.5 rounded-full bg-copper-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-copper-300 border border-copper-500/25 transition-all duration-300"
-              >
-                <span class="size-1.5 rounded-full bg-copper-400 animate-pulse"></span>
-                <span>{locale === 'zh' ? '自动切换中 (触控暂停)' : 'Auto-preview (touch to stop)'}</span>
-              </span>
-            </div>
-          </div>
-
-          <!-- Service Tabs -->
-          <div class="mt-5 grid grid-cols-4 gap-1.5 rounded-xl bg-ink-950 p-1 border border-ink-800">
-            <button
-              type="button"
-              class="qc-tab active relative rounded-lg py-2.5 text-center text-xs font-bold transition-all duration-200 text-slate-950 bg-copper-500 shadow-sm"
-              data-tab="moving"
-            >
-              🚛 {qc.tabs.moving}
-            </button>
-            <button
-              type="button"
-              class="qc-tab relative rounded-lg py-2.5 text-center text-xs font-bold transition-all duration-200 text-ink-400 hover:text-ink-200"
-              data-tab="cleanup"
-            >
-              🧹 {qc.tabs.cleanup}
-            </button>
-            <button
-              type="button"
-              class="qc-tab relative rounded-lg py-2.5 text-center text-xs font-bold transition-all duration-200 text-ink-400 hover:text-ink-200"
-              data-tab="snow"
-            >
-              ❄️ {qc.tabs.snow}
-            </button>
-            <button
-              type="button"
-              class="qc-tab relative rounded-lg py-2.5 text-center text-xs font-bold transition-all duration-200 text-ink-400 hover:text-ink-200"
-              data-tab="yard"
-            >
-              🌿 {qc.tabs.yard}
-            </button>
-          </div>
-
-          <!-- Dynamic Panel Content -->
-          <div class="mt-6">
-            <!-- 1. Moving Panel -->
-            <div class="qc-panel qc-panel-animate" data-panel="moving">
-              <div class="flex items-baseline justify-between">
-                <span class="text-xs uppercase font-bold tracking-wider text-ink-400">{qc.tabs.moving}</span>
-                <span class="font-expanded text-xl font-bold text-copper-300">{qc.movingPrice}</span>
-              </div>
-              <ul class="mt-4 space-y-2.5 text-xs text-ink-300">
-                {qc.movingFeatures.map((f: string) => (
-                  <li class="flex items-start gap-2">
-                    <span class="text-copper-400 mt-0.5">✓</span>
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <!-- 2. Cleanup Panel -->
-            <div class="qc-panel hidden" data-panel="cleanup">
-              <div class="flex items-baseline justify-between">
-                <span class="text-xs uppercase font-bold tracking-wider text-ink-400">{qc.tabs.cleanup}</span>
-                <span class="font-expanded text-xl font-bold text-copper-300">{qc.cleanupPrice}</span>
-              </div>
-              <ul class="mt-4 space-y-2.5 text-xs text-ink-300">
-                {qc.cleanupFeatures.map((f: string) => (
-                  <li class="flex items-start gap-2">
-                    <span class="text-copper-400 mt-0.5">✓</span>
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <!-- 3. Snow Panel -->
-            <div class="qc-panel hidden" data-panel="snow">
-              <div class="flex items-baseline justify-between">
-                <span class="text-xs uppercase font-bold tracking-wider text-ink-400">{qc.tabs.snow}</span>
-                <span class="font-expanded text-xl font-bold text-copper-300">{qc.snowPrice}</span>
-              </div>
-              <ul class="mt-4 space-y-2.5 text-xs text-ink-300">
-                {qc.snowFeatures.map((f: string) => (
-                  <li class="flex items-start gap-2">
-                    <span class="text-copper-400 mt-0.5">✓</span>
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <!-- 4. Yard Panel -->
-            <div class="qc-panel hidden" data-panel="yard">
-              <div class="flex items-baseline justify-between">
-                <span class="text-xs uppercase font-bold tracking-wider text-ink-400">{qc.tabs.yard}</span>
-                <span class="font-expanded text-xl font-bold text-copper-300">{qc.yardPrice}</span>
-              </div>
-              <ul class="mt-4 space-y-2.5 text-xs text-ink-300">
-                {qc.yardFeatures.map((f: string) => (
-                  <li class="flex items-start gap-2">
-                    <span class="text-copper-400 mt-0.5">✓</span>
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          <!-- Bottom Action Button: smooth scrolls and selects service in estimator -->
-          <div class="mt-6 border-t border-ink-800/80 pt-5">
-            <button
-              type="button"
-              id="qc-action-btn"
-              class="w-full rounded-xl bg-copper-500 py-3.5 text-center text-sm font-bold text-slate-950 shadow-[0_4px_20px_rgba(201,123,61,0.4)] transition-all hover:bg-copper-400 hover:shadow-[0_6px_25px_rgba(201,123,61,0.6)]"
-            >
-              {qc.actionBtn}
-            </button>
-            <p class="mt-2.5 text-center text-[11px] text-ink-400">
-              {qc.note}
-            </p>
-          </div>
-        </div>
+      <!-- Features Pill Highlights -->
+      <div class="mt-8 flex flex-wrap gap-2.5">
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/40 px-3.5 py-1.5 text-xs font-semibold text-emerald-200">
+          ✓ {locale === 'zh' ? '多组车队就近派单' : 'Multi-crew local dispatch'}
+        </span>
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/40 px-3.5 py-1.5 text-xs font-semibold text-emerald-200">
+          ✓ {locale === 'zh' ? '全程手机 GPS 跟踪' : 'Live GPS crew tracking'}
+        </span>
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/40 px-3.5 py-1.5 text-xs font-semibold text-emerald-200">
+          ✓ {locale === 'zh' ? '商业保险备档 & 明码标价' : 'Commercial liability & clear pricing'}
+        </span>
       </div>
 
+      <!-- Visual Caption Disclaimer -->
+      <p class="mt-8 text-xs text-emerald-200/60 leading-normal">
+        {t.hero.visualCaption}
+      </p>
     </div>
   </div>
 </section>
-
-<style>
-  .qc-panel-animate {
-    animation: qcSlideFade 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-  @keyframes qcSlideFade {
-    0% {
-      opacity: 0;
-      transform: translateY(6px);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-</style>
-
-<script>
-  /* Quick Card Interactive Controller with 2s Auto-Cycle */
-  (function () {
-    const qcContainer = document.querySelector('[data-quick-card]');
-    if (!qcContainer) return;
-
-    let currentService = 'moving';
-    let currentIndex = 0;
-    const tabs = Array.from(qcContainer.querySelectorAll<HTMLButtonElement>('.qc-tab'));
-    const panels = Array.from(qcContainer.querySelectorAll<HTMLElement>('.qc-panel'));
-    const actionBtn = qcContainer.querySelector<HTMLButtonElement>('#qc-action-btn');
-    const cyclePill = qcContainer.querySelector<HTMLElement>('#qc-cycle-pill');
-
-    const serviceKeys = ['moving', 'cleanup', 'snow', 'yard'];
-    let isManual = false;
-    let autoTimer: any = null;
-
-    function applyTab(index: number, manual = false) {
-      if (index < 0 || index >= serviceKeys.length) return;
-      currentIndex = index;
-      const target = serviceKeys[index];
-      currentService = target;
-
-      // Update tabs styling
-      tabs.forEach((tab, i) => {
-        const isActive = i === index;
-        tab.classList.toggle('active', isActive);
-        tab.classList.toggle('bg-copper-500', isActive);
-        tab.classList.toggle('text-slate-950', isActive);
-        tab.classList.toggle('shadow-sm', isActive);
-        tab.classList.toggle('text-ink-400', !isActive);
-      });
-
-      // Update panels with animation
-      panels.forEach((p) => {
-        const isMatch = p.dataset.panel === target;
-        p.classList.toggle('hidden', !isMatch);
-        if (isMatch) {
-          p.classList.remove('qc-panel-animate');
-          void p.offsetWidth; // Trigger reflow for smooth re-trigger
-          p.classList.add('qc-panel-animate');
-        }
-      });
-
-      if (manual) {
-        stopAutoCycle();
-      }
-    }
-
-    function stopAutoCycle() {
-      if (isManual) return;
-      isManual = true;
-      if (autoTimer) {
-        clearInterval(autoTimer);
-        autoTimer = null;
-      }
-      if (cyclePill) {
-        cyclePill.style.opacity = '0';
-        setTimeout(() => {
-          cyclePill.remove();
-        }, 250);
-      }
-    }
-
-    function startAutoCycle() {
-      if (isManual || autoTimer) return;
-      autoTimer = setInterval(() => {
-        if (isManual) return;
-        const nextIndex = (currentIndex + 1) % serviceKeys.length;
-        applyTab(nextIndex, false);
-      }, 2000); // Cycles every 2 seconds until manually touched
-    }
-
-    // Manual tab interactions (click or touch)
-    tabs.forEach((tab, idx) => {
-      tab.addEventListener('click', (e) => {
-        e.preventDefault();
-        applyTab(idx, true);
-      });
-      tab.addEventListener('touchstart', () => {
-        applyTab(idx, true);
-      }, { passive: true });
-    });
-
-    // Touching or clicking anywhere inside the card stops auto-cycle
-    qcContainer.addEventListener('pointerdown', (e) => {
-      const target = e.target as HTMLElement;
-      if (target && !target.closest('#qc-action-btn')) {
-        stopAutoCycle();
-      }
-    });
-
-    // Desktop hover: pause while hovering, resume on leave unless user clicked/touched
-    qcContainer.addEventListener('mouseenter', () => {
-      if (!isManual && autoTimer) {
-        clearInterval(autoTimer);
-        autoTimer = null;
-      }
-    });
-    qcContainer.addEventListener('mouseleave', () => {
-      if (!isManual && !autoTimer) {
-        startAutoCycle();
-      }
-    });
-
-    // Start auto cycle initially
-    startAutoCycle();
-
-    // Action button: smooth scrolls to estimator and pre-selects current active service
-    if (actionBtn) {
-      actionBtn.addEventListener('click', () => {
-        stopAutoCycle();
-        const estimatorEl = document.querySelector('#estimator');
-        if (estimatorEl) {
-          estimatorEl.scrollIntoView({ behavior: 'smooth' });
-
-          setTimeout(() => {
-            const svcBtn = document.querySelector<HTMLButtonElement>(
-              `[data-select="service"][data-value="${currentService}"]`
-            );
-            if (svcBtn) {
-              svcBtn.click();
-            }
-          }, 450);
-        }
-      });
-    }
-  })();
-</script>

@@ -1,828 +1,849 @@
 ---
 import type { Locale } from '@/lib/i18n';
-import { getDict } from '@/lib/i18n';
 
 interface Props {
   locale: Locale;
 }
 
 const { locale } = Astro.props;
-const t = getDict(locale).estimator;
-
-/** Canadian Market Ballpark Pricing (CAD) */
-const RANGES: Record<string, Record<string, [number, number]>> = {
-  moving:  { '1': [395, 480], '2': [560, 680], '3': [720, 880], '4': [950, 1350] },
-  cleanup: { '1': [280, 360], '2': [380, 480], '3': [480, 620], '4': [620, 850] },
-  snow:    { small: [450, 580], medium: [620, 780], large: [820, 1100], commercial: [1200, 2400] },
-  yard:    { small: [190, 260], medium: [280, 390], large: [420, 600], plan: [680, 1200] },
-};
-
-const OPTION_SETS: Record<string, string[]> = {
-  moving:  'movingOptions',
-  cleanup: 'cleanupOptions',
-  snow:    'snowOptions',
-  yard:    'yardOptions',
-};
-
-const fmt = (n: number) => `$${Math.round(n).toLocaleString('en-CA')}`;
-
-const groups = Object.entries(OPTION_SETS).map(([service, key]) => ({
-  service,
-  options: (t as unknown as Record<string, { id: string; label: string }[]>)[key].map((o) => {
-    const range = RANGES[service]?.[o.id];
-    return { ...o, range: range ? `${fmt(range[0])} – ${fmt(range[1])}` : null };
-  }),
-}));
-
-const steps = [
-  { n: 1, label: t.chooseService },
-  { n: 2, label: t.step2Title },
-  { n: 3, label: t.step3Title },
-];
+const isZh = locale === 'zh';
 ---
 
-<section
-  id="estimator"
-  class="relative border-b border-ink-800/60 py-24"
-  aria-labelledby="estimator-heading"
->
-  <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-    <div class="text-center">
-      <p class="text-xs font-semibold uppercase tracking-[0.25em] text-copper-400">{t.eyebrow}</p>
-      <h2 id="estimator-heading" class="font-expanded mt-4 text-3xl font-bold text-ink-100 sm:text-5xl">
-        {t.title}
+<section id="estimate" class="py-20 border-b border-ink-800/60 scroll-mt-20" aria-labelledby="estimate-heading">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="max-w-3xl" data-reveal>
+      <span class="text-xs font-bold uppercase tracking-widest text-orange-500">
+        {isZh ? '在线预估与预约' : 'Online Planning & Estimate'}
+      </span>
+      <h2 id="estimate-heading" class="font-expanded mt-2 text-3xl font-extrabold text-ink-100 sm:text-4xl">
+        {isZh ? '定制您的组合方案 · 实时参考估价' : 'Customize Your Service Plan · Live Price Estimate'}
       </h2>
-      <p class="mx-auto mt-4 max-w-xl text-ink-300">{t.sub}</p>
+      <p class="mt-3 text-base sm:text-lg text-ink-300">
+        {isZh
+          ? '勾选您需要的服务项目，填写房间数量或现场条件，右侧实时生成透明参考明细；支持一键复制摘要或直接在线预约。'
+          : 'Select needed services, adjust room counts and access, and watch the itemized estimate update live. Copy summary or book directly.'}
+      </p>
     </div>
 
-    <div
-      class="edge-glow mt-12 rounded-3xl border border-ink-700/60 bg-gradient-to-b from-ink-850 to-ink-900"
-      data-estimator
-      data-locale={locale}
-      data-i18n={JSON.stringify({
-        selectService: t.selectService,
-        selectVolume: t.selectVolume,
-        submitting: t.submitting,
-        submit: t.submit,
-        another: t.another,
-        errors: t.errors,
-      })}
-    >
-      <!-- Progress Bar -->
-      <ol class="flex items-center gap-2 border-b border-ink-700/60 px-6 py-5 sm:px-9" aria-label="Progress">
-        {
-          steps.map((s) => (
-            <li class="flex flex-1 items-center gap-2.5" data-progress={s.n}>
-              <span
-                class="progress-dot grid size-7 shrink-0 place-items-center rounded-full border border-ink-600 text-xs font-bold text-ink-400 transition-all duration-300"
-                aria-hidden="true"
-              >
-                {s.n}
-              </span>
-              <span class="progress-label hidden text-xs font-medium text-ink-400 sm:block">{s.label}</span>
-              {s.n < 3 && <span class="progress-line mx-1 h-px flex-1 bg-ink-700" aria-hidden="true" />}
-            </li>
-          ))
-        }
-      </ol>
+    <!-- Service Selection Badges -->
+    <div class="mt-8 flex flex-wrap gap-2.5 sm:gap-3" id="service-pills">
+      {
+        [
+          { id: 'move', symbol: '▣', zh: '搬家搬运', en: 'Moving' },
+          { id: 'junk', symbol: '♧', zh: '杂物清运', en: 'Junk Removal' },
+          { id: 'clean', symbol: '⌂', zh: '房间清洁', en: 'Room Cleaning' },
+          { id: 'yard', symbol: '❧', zh: '庭院管理', en: 'Yard Care' },
+          { id: 'snow', symbol: '❄', zh: '冬季铲雪', en: 'Snow Clearing' },
+        ].map((s) => (
+          <button
+            type="button"
+            data-service-pill={s.id}
+            class="flex items-center gap-2 rounded-xl border border-ink-700 bg-ink-900 px-4 py-3 text-sm font-bold text-ink-300 transition-all hover:border-orange-500/80 hover:text-ink-100"
+          >
+            <span class="text-base font-normal text-orange-400">{s.symbol}</span>
+            <span>{isZh ? s.zh : s.en}</span>
+            <span class="pill-check size-4 rounded-full border border-ink-600 flex items-center justify-center text-[10px] ml-1"></span>
+          </button>
+        ))
+      }
+    </div>
 
-      <div class="p-6 sm:p-9">
-        <!-- ============================================================= -->
-        <!-- STEP 1: Service Selection & Primary Scale                     -->
-        <!-- ============================================================= -->
-        <fieldset data-step="1">
-          <legend class="text-sm font-semibold uppercase tracking-wider text-ink-300">{t.chooseService}</legend>
-          <div class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {
-              (['moving', 'cleanup', 'snow', 'yard'] as const).map((id) => (
-                <button
-                  type="button"
-                  class="flex flex-col items-start gap-3 rounded-xl border border-ink-600/70 bg-ink-900 p-4 text-left transition-all hover:border-copper-500/70"
-                  data-select="service"
-                  data-value={id}
-                  aria-pressed="false"
-                >
-                  <span class="grid size-9 place-items-center rounded-lg bg-ink-950 text-copper-400">
-                    <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      {id === 'moving'  && <path d="M3 7h11v9H3zM14 10h3.5l2.5 2.5V16h-6v-6z" />}
-                      {id === 'cleanup' && <path d="M12 3v6m0 0-5 5a3.5 3.5 0 0 0 5 5l5-5-5-5zM4 21h16" />}
-                      {id === 'snow'    && <path d="M12 2v20M4 6l16 12M20 6 4 18" />}
-                      {id === 'yard'    && <path d="M12 21V9m0 0c0-3 2-5.5 5-6-.4 3-2 5-5 6zm0 0c0-3-2-5.5-5-6 .4 3 2 5 5 6z" />}
-                    </svg>
-                  </span>
-                  <span class="text-sm font-semibold text-ink-100">{t.services[id]}</span>
-                </button>
-              ))
-            }
+    <!-- Main Workspace: Left Controls, Right Sticky Summary -->
+    <div class="mt-10 grid gap-8 lg:grid-cols-12 items-start">
+      
+      <!-- LEFT COLUMN: Dynamic Config Panels (lg:col-span-7) -->
+      <div class="lg:col-span-7 space-y-6" id="config-panels-container">
+        
+        <!-- Empty Prompt (if nothing selected) -->
+        <div id="no-service-selected" class="rounded-2xl border border-dashed border-ink-700/80 p-12 text-center text-ink-400">
+          <span class="text-3xl block mb-2">👆</span>
+          <p class="font-medium text-sm sm:text-base">
+            {isZh ? '请在上方点击选择至少一项服务，配置面板将显示在这里。' : 'Select at least one service above to configure your requirements.'}
+          </p>
+        </div>
+
+        <!-- 1. MOVING PANEL -->
+        <div id="panel-move" class="hidden rounded-2xl border border-ink-700/60 bg-ink-900 p-6 sm:p-7 shadow-sm">
+          <div class="flex items-center gap-2.5 pb-4 border-b border-ink-800">
+            <span class="text-xl text-orange-400">▣</span>
+            <h3 class="text-lg font-bold text-ink-100">{isZh ? '搬家搬运 · 区域与工作量' : 'Moving & Loading Details'}</h3>
           </div>
 
-          <!-- Volume / Scale selection appears once service is chosen -->
-          <div id="volume-wrapper" class="mt-8 border-t border-ink-800/80 pt-6" hidden>
-            <p class="text-sm font-semibold uppercase tracking-wider text-ink-300">{t.chooseVolume}</p>
-            {
-              groups.map((g) => (
-                <div class="volume-group mt-4 grid gap-3 sm:grid-cols-2" data-group={g.service} hidden>
-                  {g.options.map((o) => (
-                    <button
-                      type="button"
-                      class="flex items-center justify-between gap-3 rounded-xl border border-ink-600/70 bg-ink-900 px-4 py-3.5 text-left transition-all hover:border-copper-500/70"
-                      data-select="volume"
-                      data-value={o.id}
-                      aria-pressed="false"
-                    >
-                      <span class="text-sm font-medium text-ink-100">{o.label}</span>
-                      {o.range && (
-                        <span class="shrink-0 rounded-md bg-copper-500/10 px-2 py-1 text-xs font-bold text-copper-300">{o.range}</span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              ))
-            }
-          </div>
-        </fieldset>
-
-        <!-- ============================================================= -->
-        <!-- STEP 2: Smart Canadian Property Details & Add-ons             -->
-        <!-- ============================================================= -->
-        <fieldset data-step="2" class="hidden">
-          <div class="border-b border-ink-800 pb-4">
-            <h3 class="text-base font-bold text-ink-100">{t.step2Title}</h3>
-            <p class="mt-1 text-xs text-ink-400">{t.step2Sub}</p>
-          </div>
-
-          <!-- Panel 1: Moving Details -->
-          <div class="service-details mt-6 space-y-6" data-details-for="moving" hidden>
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-copper-300">{t.moveTypeTitle}</label>
-              <div class="mt-3 grid gap-3 sm:grid-cols-2">
-                <button type="button" class="opt-btn rounded-xl border border-ink-700 bg-ink-900 p-3.5 text-left text-xs font-medium text-ink-200 transition-all hover:border-copper-500/60" data-opt="moveType" data-val="full" aria-pressed="true">
-                  🚚 {t.moveTypes.full}
-                </button>
-                <button type="button" class="opt-btn rounded-xl border border-ink-700 bg-ink-900 p-3.5 text-left text-xs font-medium text-ink-200 transition-all hover:border-copper-500/60" data-opt="moveType" data-val="labour" aria-pressed="false">
-                  💪 {t.moveTypes.labour}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-copper-300">{t.accessTitle}</label>
-              <div class="mt-3 grid gap-3 sm:grid-cols-3">
-                <button type="button" class="opt-btn rounded-xl border border-ink-700 bg-ink-900 p-3 text-left text-xs font-medium text-ink-200 transition-all hover:border-copper-500/60" data-opt="access" data-val="ground" aria-pressed="true">
-                  🏡 {t.accessTypes.ground}
-                </button>
-                <button type="button" class="opt-btn rounded-xl border border-ink-700 bg-ink-900 p-3 text-left text-xs font-medium text-ink-200 transition-all hover:border-copper-500/60" data-opt="access" data-val="elevator" aria-pressed="false">
-                  🏢 {t.accessTypes.elevator}
-                </button>
-                <button type="button" class="opt-btn rounded-xl border border-ink-700 bg-ink-900 p-3 text-left text-xs font-medium text-ink-200 transition-all hover:border-copper-500/60" data-opt="access" data-val="stairs" aria-pressed="false">
-                  🪜 {t.accessTypes.stairs}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-copper-300">{t.movingAddonsTitle}</label>
-              <div class="mt-3 grid gap-2.5 sm:grid-cols-3">
-                <button type="button" class="check-chip rounded-xl border border-ink-700/80 bg-ink-950 p-3 text-left text-xs text-ink-300 transition-all hover:border-copper-500/60" data-check="piano">
-                  🎹 {t.movingAddons.piano}
-                </button>
-                <button type="button" class="check-chip rounded-xl border border-ink-700/80 bg-ink-950 p-3 text-left text-xs text-ink-300 transition-all hover:border-copper-500/60" data-check="disassembly">
-                  🛏️ {t.movingAddons.disassembly}
-                </button>
-                <button type="button" class="check-chip rounded-xl border border-ink-700/80 bg-ink-950 p-3 text-left text-xs text-ink-300 transition-all hover:border-copper-500/60" data-check="packing">
-                  📦 {t.movingAddons.packing}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Panel 2: Cleanup & Junk Details -->
-          <div class="service-details mt-6 space-y-6" data-details-for="cleanup" hidden>
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-copper-300">{t.bathroomsTitle}</label>
-              <div class="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {t.bathOptions.map((b, i) => (
-                  <button type="button" class="opt-btn rounded-xl border border-ink-700 bg-ink-900 p-3 text-center text-xs font-medium text-ink-200 transition-all hover:border-copper-500/60" data-opt="baths" data-val={b.id} aria-pressed={i === 0 ? "true" : "false"}>
-                    🚿 {b.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-copper-300">{t.conditionTitle}</label>
-              <div class="mt-3 grid gap-3 sm:grid-cols-2">
-                <button type="button" class="opt-btn rounded-xl border border-ink-700 bg-ink-900 p-3 text-left text-xs font-medium text-ink-200 transition-all hover:border-copper-500/60" data-opt="condition" data-val="standard" aria-pressed="true">
-                  ✨ {t.conditionTypes.standard}
-                </button>
-                <button type="button" class="opt-btn rounded-xl border border-ink-700 bg-ink-900 p-3 text-left text-xs font-medium text-ink-200 transition-all hover:border-copper-500/60" data-opt="condition" data-val="heavy" aria-pressed="false">
-                  🏗️ {t.conditionTypes.heavy}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-copper-300">{t.cleaningAddonsTitle}</label>
-              <div class="mt-3 grid gap-2.5 sm:grid-cols-2">
-                <button type="button" class="check-chip rounded-xl border border-ink-700/80 bg-ink-950 p-3 text-left text-xs text-ink-300 transition-all hover:border-copper-500/60" data-check="oven">
-                  🍳 {t.cleaningAddons.oven}
-                </button>
-                <button type="button" class="check-chip rounded-xl border border-ink-700/80 bg-ink-950 p-3 text-left text-xs text-ink-300 transition-all hover:border-copper-500/60" data-check="fridge">
-                  🧊 {t.cleaningAddons.fridge}
-                </button>
-                <button type="button" class="check-chip rounded-xl border border-ink-700/80 bg-ink-950 p-3 text-left text-xs text-ink-300 transition-all hover:border-copper-500/60" data-check="windows">
-                  🪟 {t.cleaningAddons.windows}
-                </button>
-                <button type="button" class="check-chip rounded-xl border border-ink-700/80 bg-ink-950 p-3 text-left text-xs text-ink-300 transition-all hover:border-copper-500/60" data-check="carpet">
-                  🧴 {t.cleaningAddons.carpet}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-copper-300">{t.junkTitle}</label>
-              <div class="mt-3 grid gap-2.5 sm:grid-cols-2">
-                {t.junkOptions.map((j, i) => (
-                  <button type="button" class="opt-btn rounded-xl border border-ink-700 bg-ink-900 p-3 text-left text-xs font-medium text-ink-200 transition-all hover:border-copper-500/60" data-opt="junk" data-val={j.id} aria-pressed={i === 0 ? "true" : "false"}>
-                    📦 {j.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <!-- Panel 3: Snow Clearing Details -->
-          <div class="service-details mt-6 space-y-6" data-details-for="snow" hidden>
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-copper-300">{t.snowTypeTitle}</label>
-              <div class="mt-3 grid gap-3 sm:grid-cols-2">
-                <button type="button" class="opt-btn rounded-xl border border-ink-700 bg-ink-900 p-3.5 text-left text-xs font-medium text-ink-200 transition-all hover:border-copper-500/60" data-opt="snowType" data-val="seasonal" aria-pressed="true">
-                  ❄️ {t.snowTypes.seasonal}
-                </button>
-                <button type="button" class="opt-btn rounded-xl border border-ink-700 bg-ink-900 p-3.5 text-left text-xs font-medium text-ink-200 transition-all hover:border-copper-500/60" data-opt="snowType" data-val="per_visit" aria-pressed="false">
-                  🚨 {t.snowTypes.per_visit}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-copper-300">{t.snowAddonsTitle}</label>
-              <div class="mt-3 grid gap-2.5 sm:grid-cols-3">
-                <button type="button" class="check-chip rounded-xl border border-ink-700/80 bg-ink-950 p-3 text-left text-xs text-ink-300 transition-all hover:border-copper-500/60" data-check="walkway">
-                  🚶 {t.snowAddons.walkway}
-                </button>
-                <button type="button" class="check-chip rounded-xl border border-ink-700/80 bg-ink-950 p-3 text-left text-xs text-ink-300 transition-all hover:border-copper-500/60" data-check="ecoSalt">
-                  🐾 {t.snowAddons.ecoSalt}
-                </button>
-                <button type="button" class="check-chip rounded-xl border border-ink-700/80 bg-ink-950 p-3 text-left text-xs text-ink-300 transition-all hover:border-copper-500/60" data-check="iceScrape">
-                  🧊 {t.snowAddons.iceScrape}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Panel 4: Yard Care Details -->
-          <div class="service-details mt-6 space-y-6" data-details-for="yard" hidden>
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-copper-300">{t.yardPackagesTitle}</label>
-              <div class="mt-3 grid gap-2.5 sm:grid-cols-2">
-                <button type="button" class="check-chip rounded-xl border border-ink-700/80 bg-ink-950 p-3 text-left text-xs text-ink-300 transition-all hover:border-copper-500/60" data-check="aeration">
-                  🌱 {t.yardPackages.aeration}
-                </button>
-                <button type="button" class="check-chip rounded-xl border border-ink-700/80 bg-ink-950 p-3 text-left text-xs text-ink-300 transition-all hover:border-copper-500/60" data-check="mow">
-                  ✂️ {t.yardPackages.mow}
-                </button>
-                <button type="button" class="check-chip rounded-xl border border-ink-700/80 bg-ink-950 p-3 text-left text-xs text-ink-300 transition-all hover:border-copper-500/60" data-check="leaves">
-                  🍂 {t.yardPackages.leaves}
-                </button>
-                <button type="button" class="check-chip rounded-xl border border-ink-700/80 bg-ink-950 p-3 text-left text-xs text-ink-300 transition-all hover:border-copper-500/60" data-check="hedges">
-                  🌲 {t.yardPackages.hedges}
-                </button>
-                <button type="button" class="check-chip sm:col-span-2 rounded-xl border border-ink-700/80 bg-ink-950 p-3 text-left text-xs text-ink-300 transition-all hover:border-copper-500/60" data-check="gutters">
-                  🏠 {t.yardPackages.gutters}
-                </button>
-              </div>
-            </div>
-          </div>
-        </fieldset>
-
-        <!-- ============================================================= -->
-        <!-- STEP 3: Scheduling & Contact Information                      -->
-        <!-- ============================================================= -->
-        <form data-step="3" class="hidden" novalidate>
-          <div class="border-b border-ink-800 pb-4">
-            <h3 class="text-base font-bold text-ink-100">{t.step3Title}</h3>
-            <p class="mt-1 text-xs text-ink-400">{t.step3Sub}</p>
-          </div>
-
-          <div class="mt-6 grid gap-4 sm:grid-cols-2">
-            <!-- Preferred Date Picker -->
-            <label class="block">
-              <span class="mb-1.5 block text-xs font-medium text-ink-400">{t.dateLabel}</span>
-              <input type="date" name="targetDate" class="w-full rounded-lg border border-ink-600 bg-ink-950 px-4 py-3 text-sm text-ink-100 transition-colors focus:border-copper-500 focus:outline-none" />
-              <span class="mt-1 block text-[11px] text-ink-500">{t.dateHint}</span>
+          <!-- Room Steppers -->
+          <div class="mt-5">
+            <label class="text-xs font-bold uppercase tracking-wider text-ink-400 block mb-3">
+              {isZh ? '搬运区域数量（按实际填写）' : 'Area & Room Counts'}
             </label>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              {
+                [
+                  { id: 'bedrooms', zh: '卧室数量', en: 'Bedrooms', def: 1 },
+                  { id: 'otherRooms', zh: '其他房间', en: 'Other Rooms', def: 0 },
+                  { id: 'livingRoom', zh: '客厅', en: 'Living Room', def: 1 },
+                  { id: 'kitchen', zh: '厨房', en: 'Kitchen', def: 1 },
+                  { id: 'basement', zh: '地下室', en: 'Basement', def: 0 },
+                  { id: 'garage', zh: '车库', en: 'Garage', def: 0 },
+                ].map((item) => (
+                  <div class="rounded-xl border border-ink-800 bg-ink-950 p-2.5 flex items-center justify-between">
+                    <span class="text-xs font-semibold text-ink-200">{isZh ? item.zh : item.en}</span>
+                    <div class="flex items-center gap-1.5 bg-ink-900 rounded-lg border border-ink-700 p-0.5">
+                      <button type="button" data-qty-dec={item.id} class="size-6 text-sm font-bold text-ink-400 hover:text-ink-100">−</button>
+                      <span data-qty-val={item.id} class="w-6 text-center text-xs font-bold text-ink-100">{item.def}</span>
+                      <button type="button" data-qty-inc={item.id} class="size-6 text-sm font-bold text-ink-400 hover:text-ink-100">+</button>
+                    </div>
+                  </div>
+                ))
+              }
+            </div>
+          </div>
 
-            <!-- Urgency Selection -->
-            <label class="block">
-              <span class="mb-1.5 block text-xs font-medium text-ink-400">{t.urgencyLabel}</span>
-              <select name="urgency" class="w-full rounded-lg border border-ink-600 bg-ink-950 px-4 py-3 text-sm text-ink-100 transition-colors focus:border-copper-500 focus:outline-none">
-                <option value="flexible">{t.urgencyOptions.flexible}</option>
-                <option value="rush">{t.urgencyOptions.rush}</option>
-                <option value="urgent">{t.urgencyOptions.urgent}</option>
+          <!-- Vehicle & Crew Dropdown -->
+          <div class="mt-5 grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-bold text-ink-300 block mb-1.5">{isZh ? '车辆与搬家师傅' : 'Vehicle & Crew'}</label>
+              <select id="move-crew-select" class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3 py-2.5 text-xs sm:text-sm text-ink-100 focus:border-orange-500 focus:outline-none">
+                <option value="60">{isZh ? '小型面包车 + 1 人 · $60/小时' : 'Small Van + 1 Mover · $60/hr'}</option>
+                <option value="100" selected>{isZh ? '箱式货车 + 2 人 · $100/小时 (推荐)' : 'Box Truck + 2 Movers · $100/hr (Recommended)'}</option>
+                <option value="145">{isZh ? '箱式货车 + 3 人 · $145/小时' : 'Box Truck + 3 Movers · $145/hr'}</option>
+                <option value="190">{isZh ? '箱式货车 + 4 人 · $190/小时' : 'Box Truck + 4 Movers · $190/hr'}</option>
               </select>
-            </label>
+            </div>
 
-            <!-- Destination postal code (Only visible if moving) -->
-            <div id="dest-postal-row" class="sm:col-span-2" hidden>
-              <label class="block">
-                <span class="mb-1.5 block text-xs font-medium text-copper-300">{t.destPostalLabel}</span>
-                <input type="text" name="destPostalCode" placeholder="e.g. L4B 3M2" maxlength="7" class="w-full rounded-lg border border-ink-600 bg-ink-950 px-4 py-3 text-sm text-ink-100 placeholder-ink-500 transition-colors focus:border-copper-500 focus:outline-none" />
-                <span class="mt-1 block text-[11px] text-ink-500">{t.destPostalHint}</span>
+            <div>
+              <label class="text-xs font-bold text-ink-300 block mb-1.5">{isZh ? '空车出车时间 (含油费)' : 'Travel Time (Fuel Included)'}</label>
+              <select id="move-travel-select" class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3 py-2.5 text-xs sm:text-sm text-ink-100 focus:border-orange-500 focus:outline-none">
+                <option value="1">{isZh ? '1 小时 (邻近地区)' : '1 hour (Local)'}</option>
+                <option value="1.5">{isZh ? '1.5 小时' : '1.5 hours'}</option>
+                <option value="2">{isZh ? '2 小时 (跨区远距离)' : '2 hours (Cross-district)'}</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Stairs & Special Items -->
+          <div class="mt-4 grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-bold text-ink-300 block mb-1.5">{isZh ? '无电梯楼层 (两端合计)' : 'Stairs without Elevator'}</label>
+              <select id="move-stairs-select" class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3 py-2.5 text-xs sm:text-sm text-ink-100 focus:border-orange-500 focus:outline-none">
+                <option value="0">{isZh ? '平层 / 有电梯 (+$0)' : 'Ground level / Elevator (+$0)'}</option>
+                <option value="35">{isZh ? '1 层楼梯 (+$35)' : '1 flight (+$35)'}</option>
+                <option value="70">{isZh ? '2 层楼梯 (+$70)' : '2 flights (+$70)'}</option>
+                <option value="105">{isZh ? '3 层楼梯 (+$105)' : '3 flights (+$105)'}</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="text-xs font-bold text-ink-300 block mb-1.5">{isZh ? '特殊重型物品' : 'Special Heavy Item'}</label>
+              <select id="move-special-select" class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3 py-2.5 text-xs sm:text-sm text-ink-100 focus:border-orange-500 focus:outline-none">
+                <option value="0">{isZh ? '无特殊物品' : 'No special item'}</option>
+                <option value="100">{isZh ? '立式钢琴 · +$100' : 'Upright Piano · +$100'}</option>
+                <option value="50">{isZh ? '大型跑步机 / 健身器材 · +$50' : 'Treadmill / Gym Rig · +$50'}</option>
+                <option value="50">{isZh ? '超重保险柜 / 商业冰箱 · +$50' : 'Heavy Safe / Commercial Fridge · +$50'}</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Estimated Work Time Card -->
+          <div class="mt-5 rounded-xl border border-emerald-500/30 bg-[#063d2d]/30 p-4 text-xs space-y-1.5">
+            <div class="flex justify-between text-ink-200">
+              <span>{isZh ? '基础最低作业时间：' : 'Base minimum work time:'}</span>
+              <span class="font-bold text-ink-100">2 {isZh ? '小时' : 'hr'}</span>
+            </div>
+            <div class="flex justify-between text-ink-200">
+              <span>{isZh ? '额外房间与区域增加：' : 'Additional rooms & spaces:'}</span>
+              <span class="font-bold text-ink-100" id="move-calc-added">+1 hr</span>
+            </div>
+            <div class="flex justify-between text-ink-200">
+              <span>{isZh ? '空车出车时间 (含油费)：' : 'Empty-truck travel time:'}</span>
+              <span class="font-bold text-ink-100" id="move-calc-travel">+1 hr</span>
+            </div>
+            <div class="pt-2 border-t border-emerald-500/30 flex justify-between font-bold text-sm text-emerald-300">
+              <span>{isZh ? '合计参考计费时间：' : 'Total estimated billable time:'}</span>
+              <span id="move-calc-total-hours">4 小时</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. JUNK REMOVAL PANEL -->
+        <div id="panel-junk" class="hidden rounded-2xl border border-ink-700/60 bg-ink-900 p-6 sm:p-7 shadow-sm">
+          <div class="flex items-center gap-2.5 pb-4 border-b border-ink-800">
+            <span class="text-xl text-orange-400">♧</span>
+            <h3 class="text-lg font-bold text-ink-100">{isZh ? '杂物垃圾清运 · 装载量' : 'Junk Removal Capacity'}</h3>
+          </div>
+          <div class="mt-5 grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-bold text-ink-300 block mb-1.5">{isZh ? '预计装载量' : 'Estimated Volume'}</label>
+              <select id="junk-load-select" class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3 py-2.5 text-xs sm:text-sm text-ink-100 focus:border-orange-500 focus:outline-none">
+                <option value="190">{isZh ? '少量 / 约 1/4 拖斗 · $190' : 'Small / About 1/4 Trailer · $190'}</option>
+                <option value="330" selected>{isZh ? '中量 / 约 1/2 拖斗 · $330' : 'Medium / About 1/2 Trailer · $330'}</option>
+                <option value="460">{isZh ? '较多 / 约 3/4 拖斗 · $460' : 'Large / About 3/4 Trailer · $460'}</option>
+                <option value="590">{isZh ? '整车 / 满 1 拖斗 · $590' : 'Full Load / 1 Full Trailer · $590'}</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-ink-300 block mb-1.5">{isZh ? '需搬下楼梯' : 'Stairs Carry'}</label>
+              <select id="junk-stairs-select" class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3 py-2.5 text-xs sm:text-sm text-ink-100 focus:border-orange-500 focus:outline-none">
+                <option value="0">{isZh ? '车库/平层/有电梯 (+$0)' : 'Ground level / Elevator (+$0)'}</option>
+                <option value="40">{isZh ? '1–2 层楼梯 (+$40)' : '1–2 flights (+$40)'}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. CLEANING PANEL -->
+        <div id="panel-clean" class="hidden rounded-2xl border border-ink-700/60 bg-ink-900 p-6 sm:p-7 shadow-sm">
+          <div class="flex items-center gap-2.5 pb-4 border-b border-ink-800">
+            <span class="text-xl text-orange-400">⌂</span>
+            <h3 class="text-lg font-bold text-ink-100">{isZh ? '房间深度清洁 · 面积与附加项' : 'Room Cleaning & Sanitization'}</h3>
+          </div>
+          <div class="mt-5">
+            <label class="text-xs font-bold text-ink-300 block mb-1.5">{isZh ? '房屋清洁面积' : 'Home Square Footage'}</label>
+            <select id="clean-size-select" class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3 py-2.5 text-xs sm:text-sm text-ink-100 focus:border-orange-500 focus:outline-none">
+              <option value="230">{isZh ? '800 ft² 以下 (公寓开间/1居室) · $230' : 'Under 800 ft² (Studio / 1-Bed) · $230'}</option>
+              <option value="300" selected>{isZh ? '801–1,400 ft² (标准2居室公寓) · $300' : '801–1,400 ft² (Standard 2-Bed) · $300'}</option>
+              <option value="410">{isZh ? '1,401–2,200 ft² (联排Townhouse/3居) · $410' : '1,401–2,200 ft² (Townhouse / 3-Bed) · $410'}</option>
+              <option value="530">{isZh ? '2,201–3,000 ft² (独立屋整栋) · $530' : '2,201–3,000 ft² (Detached House) · $530'}</option>
+            </select>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2.5">
+            <label class="flex items-center gap-2 rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2 text-xs font-semibold text-ink-200 cursor-pointer">
+              <input type="checkbox" id="clean-opt-oven" class="accent-orange-500 rounded" />
+              <span>{isZh ? '烤箱内部去重焦油 (+$40)' : 'Inside Oven Deep Scrub (+$40)'}</span>
+            </label>
+            <label class="flex items-center gap-2 rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2 text-xs font-semibold text-ink-200 cursor-pointer">
+              <input type="checkbox" id="clean-opt-fridge" class="accent-orange-500 rounded" />
+              <span>{isZh ? '冰箱内部除霜除菌 (+$40)' : 'Inside Fridge Sanitization (+$40)'}</span>
+            </label>
+            <label class="flex items-center gap-2 rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2 text-xs font-semibold text-ink-200 cursor-pointer">
+              <input type="checkbox" id="clean-opt-cabinets" class="accent-orange-500 rounded" />
+              <span>{isZh ? '厨房橱柜内部深度清抹 (+$60)' : 'Inside Cabinets Wipe-down (+$60)'}</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 4. YARD CARE PANEL -->
+        <div id="panel-yard" class="hidden rounded-2xl border border-ink-700/60 bg-ink-900 p-6 sm:p-7 shadow-sm">
+          <div class="flex items-center gap-2.5 pb-4 border-b border-ink-800">
+            <span class="text-xl text-orange-400">❧</span>
+            <h3 class="text-lg font-bold text-ink-100">{isZh ? '庭院四季清洁管理 · 规整服务' : 'Four-Season Yard Care'}</h3>
+          </div>
+          <div class="mt-5 grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-bold text-ink-300 block mb-1.5">{isZh ? '庭院面积' : 'Yard Size'}</label>
+              <select id="yard-size-select" class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3 py-2.5 text-xs sm:text-sm text-ink-100 focus:border-orange-500 focus:outline-none">
+                <option value="150">{isZh ? '小型庭院 (4,000 ft² 内) · $150' : 'Small Yard (under 4,000 ft²) · $150'}</option>
+                <option value="260" selected>{isZh ? '中型庭院 (4,000–8,000 ft²) · $260' : 'Medium Yard (4,000–8,000 ft²) · $260'}</option>
+                <option value="380">{isZh ? '大型庭院 / 庄园 · $380' : 'Large Estate Yard · $380'}</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <label class="flex items-center gap-2 rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2.5 text-xs font-semibold text-ink-200 cursor-pointer w-full">
+                <input type="checkbox" id="yard-waste-opt" class="accent-orange-500 rounded" />
+                <span>{isZh ? '绿化废料及落叶代装袋清运 (+$75)' : 'Green waste bagging & haul-away (+$75)'}</span>
               </label>
             </div>
-
-            <!-- Service address / origin postal code -->
-            <label class="block sm:col-span-2">
-              <span class="mb-1.5 block text-xs font-medium text-ink-400">{t.postalLabel}</span>
-              <input type="text" name="postalCode" required autocomplete="postal-code" placeholder="L6A 1A1" maxlength="7" class="w-full rounded-lg border border-ink-600 bg-ink-950 px-4 py-3 text-sm text-ink-100 placeholder-ink-500 transition-colors focus:border-copper-500 focus:outline-none" />
-              <span class="mt-1 block text-xs text-ink-500">{t.postalHint}</span>
-            </label>
-
-            <label class="block">
-              <span class="mb-1.5 block text-xs font-medium text-ink-400">{t.nameLabel}</span>
-              <input type="text" name="name" required autocomplete="name" class="w-full rounded-lg border border-ink-600 bg-ink-950 px-4 py-3 text-sm text-ink-100 transition-colors focus:border-copper-500 focus:outline-none" />
-            </label>
-
-            <label class="block">
-              <span class="mb-1.5 block text-xs font-medium text-ink-400">{t.phoneLabel}</span>
-              <input type="tel" name="phone" required autocomplete="tel" placeholder="+1 (416) ..." class="w-full rounded-lg border border-ink-600 bg-ink-950 px-4 py-3 text-sm text-ink-100 transition-colors focus:border-copper-500 focus:outline-none" />
-            </label>
-
-            <label class="block sm:col-span-2">
-              <span class="mb-1.5 block text-xs font-medium text-ink-400">{t.emailLabel}</span>
-              <input type="email" name="email" required autocomplete="email" class="w-full rounded-lg border border-ink-600 bg-ink-950 px-4 py-3 text-sm text-ink-100 transition-colors focus:border-copper-500 focus:outline-none" />
-            </label>
-
-            <label class="block sm:col-span-2">
-              <span class="mb-1.5 block text-xs font-medium text-ink-400">{t.notesLabel}</span>
-              <textarea name="notes" rows="2" class="w-full rounded-lg border border-ink-600 bg-ink-950 px-4 py-3 text-sm text-ink-100 transition-colors focus:border-copper-500 focus:outline-none"></textarea>
-            </label>
-
-            <!-- Honeypot -->
-            <label class="absolute -left-[9999px]" aria-hidden="true">
-              <span>Company website</span>
-              <input type="text" name="companyWebsite" tabindex="-1" autocomplete="off" />
-            </label>
           </div>
-        </form>
+        </div>
 
-        <!-- ============================================================= -->
-        <!-- SUCCESS VIEW WITH LIVE TRACKING BUTTON                        -->
-        <!-- ============================================================= -->
-        <div data-step="success" class="hidden py-8 text-center">
-          <span class="mx-auto grid size-16 place-items-center rounded-full bg-copper-500/15 text-copper-400">
-            <svg viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
-              <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
+        <!-- 5. SNOW CLEARING PANEL -->
+        <div id="panel-snow" class="hidden rounded-2xl border border-ink-700/60 bg-ink-900 p-6 sm:p-7 shadow-sm">
+          <div class="flex items-center gap-2.5 pb-4 border-b border-ink-800">
+            <span class="text-xl text-orange-400">❄</span>
+            <h3 class="text-lg font-bold text-ink-100">{isZh ? '冬季铲雪 · 车道与步道' : 'Winter Snow Clearing'}</h3>
+          </div>
+          <div class="mt-5 grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-bold text-ink-300 block mb-1.5">{isZh ? '车道车位大小' : 'Driveway Size'}</label>
+              <select id="snow-driveway-select" class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3 py-2.5 text-xs sm:text-sm text-ink-100 focus:border-orange-500 focus:outline-none">
+                <option value="55">{isZh ? '1 车位车道 · $55' : '1-Car Driveway · $55'}</option>
+                <option value="75" selected>{isZh ? '2 车位双车道 · $75' : '2-Car Double Driveway · $75'}</option>
+                <option value="95">{isZh ? '3–4 车位车道 · $95' : '3–4 Car Large Driveway · $95'}</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <label class="flex items-center gap-2 rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2.5 text-xs font-semibold text-ink-200 cursor-pointer w-full">
+                <input type="checkbox" id="snow-walkway-opt" class="accent-orange-500 rounded" />
+                <span>{isZh ? '加选门前步行人行道与台阶 (+$15)' : 'Front Walkway & Porch Steps (+$15)'}</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN: Sticky Estimate Summary (lg:col-span-5) -->
+      <aside class="lg:col-span-5 sticky top-20 rounded-3xl border border-ink-700/60 bg-ink-900 overflow-hidden shadow-xl" aria-live="polite">
+        <!-- Summary Header -->
+        <div class="bg-gradient-to-r from-[#064532] to-[#0a5840] p-6 text-white border-b border-[#0a5840]">
+          <span class="text-[11px] font-black uppercase tracking-widest text-[#f4c360] block">
+            {isZh ? '您的组合方案' : 'Your Customized Plan'}
           </span>
-          <h3 class="font-expanded mt-5 text-2xl font-bold text-ink-100">{t.successTitle}</h3>
-          <p class="mx-auto mt-2 max-w-md text-ink-300">{t.successBody}</p>
+          <h3 class="text-2xl font-extrabold mt-1">
+            {isZh ? '参考估价明细' : 'Planning Estimate'}
+          </h3>
+        </div>
 
-          <div class="mt-6 inline-flex flex-col items-center gap-3">
-            <a
-              id="track-link-btn"
-              href="#"
-              target="_blank"
-              class="hidden items-center gap-2 rounded-xl bg-copper-500 px-7 py-3.5 text-sm font-bold text-slate-950 shadow-[0_8px_30px_-6px_rgba(201,123,61,0.6)] transition-all hover:bg-copper-400"
-            >
-              📍 {t.trackRequestBtn}
-            </a>
-            <p id="track-hint" class="hidden text-xs text-ink-400">{t.trackHint}</p>
+        <div class="p-6">
+          <!-- Itemized Lines -->
+          <div id="summary-lines" class="space-y-3 pb-5 border-b border-ink-800 text-sm">
+            <p class="text-ink-400 text-xs py-2">{isZh ? '请选择左侧服务查看参考估价。' : 'Select services to see pricing.'}</p>
           </div>
 
-          <div class="mt-8">
-            <button type="button" class="rounded-full border border-ink-600 px-5 py-2.5 text-xs font-semibold text-ink-300 transition-colors hover:border-copper-500 hover:text-copper-300" data-restart>
-              {t.another}
+          <!-- Bundle Saving Line (if applicable) -->
+          <div id="bundle-saving-line" class="hidden flex justify-between items-center py-2 text-emerald-400 text-sm font-bold">
+            <span>{isZh ? '组合方案立减优惠' : 'Bundle Package Discount'}</span>
+            <span id="bundle-saving-amt">−$25 CAD</span>
+          </div>
+
+          <!-- Total Reference Price -->
+          <div class="py-4 border-b border-ink-800 flex justify-between items-baseline">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-ink-400 block">{isZh ? '参考总额' : 'Estimated Total'}</span>
+              <small class="text-[11px] text-ink-400">{isZh ? 'CAD · HST 如适用另计' : 'CAD · HST extra if applicable'}</small>
+            </div>
+            <strong id="summary-total-price" class="text-3xl font-black text-orange-400">
+              $0
+            </strong>
+          </div>
+
+          <!-- Scope Box: What this covers -->
+          <div id="scope-box" class="my-4 rounded-xl border border-ink-800 bg-ink-950 p-4 text-xs">
+            <h4 class="font-bold text-ink-200 mb-2">{isZh ? '本次估价包含：' : 'What this includes:'}</h4>
+            <ul id="scope-list" class="space-y-1.5 text-ink-400 list-disc list-inside">
+              <li>{isZh ? '请选定服务项目' : 'Select a service'}</li>
+            </ul>
+          </div>
+
+          <!-- Actions -->
+          <div class="space-y-2.5 pt-2">
+            <button
+              type="button"
+              id="copy-summary-btn"
+              disabled
+              class="w-full rounded-xl border border-ink-600 bg-ink-800/80 hover:bg-ink-700 text-ink-100 font-bold py-3 text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <span>📋</span>
+              <span id="copy-btn-text">{isZh ? '复制询价摘要' : 'Copy Quote Summary'}</span>
+            </button>
+
+            <button
+              type="button"
+              id="open-booking-modal-btn"
+              disabled
+              class="w-full rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-extrabold py-3.5 text-sm shadow-md transition-all hover:shadow-orange-500/20 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {isZh ? '预约此组合 / Book this plan →' : 'Book this plan →'}
             </button>
           </div>
-        </div>
 
-        <p class="step-error mt-4 hidden text-center text-sm font-medium text-red-400" role="alert" aria-live="polite"></p>
-      </div>
-
-      <!-- Footer: live range + nav -->
-      <div class="flex flex-col gap-4 border-t border-ink-700/60 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-9">
-        <div data-price-banner class="text-sm text-ink-400" aria-live="polite">
-          <span class="block text-xs uppercase tracking-wider text-ink-500">{t.rangeLabel}</span>
-          <span class="price-value font-expanded text-2xl font-bold text-copper-300">—</span>
+          <p class="mt-4 text-[11px] text-ink-400 leading-relaxed">
+            {isZh
+              ? '以上为规划用参考估价，不构成最终固定报价。最终费用根据实际通道、楼梯电梯、物件体积与现场条件在服务前列明确认。'
+              : 'Initial estimate for planning only. Final price depends on actual access, volume, and conditions confirmed before start.'}
+          </p>
         </div>
-        <div class="flex items-center justify-end gap-3">
-          <button
-            type="button"
-            class="rounded-xl border border-ink-600 px-5 py-2.5 text-sm font-semibold text-ink-300 transition-colors hover:border-ink-500 disabled:opacity-40"
-            data-prev
-            disabled
-          >
-            ← {t.back}
-          </button>
-          <button
-            type="button"
-            class="rounded-xl bg-copper-500 px-6 py-2.5 text-sm font-bold text-slate-950 transition-colors hover:bg-copper-400 disabled:opacity-40"
-            data-next
-            disabled
-          >
-            {t.next}
-          </button>
-          <button
-            type="button"
-            class="hidden rounded-xl bg-copper-500 px-6 py-2.5 text-sm font-bold text-slate-950 transition-colors hover:bg-copper-400 disabled:opacity-50"
-            data-submit
-          >
-            {t.submit}
-          </button>
-        </div>
-      </div>
-    </div><!-- /data-estimator card -->
-
-    <p class="mt-4 text-center text-xs text-ink-500">{t.disclaimer}</p>
+      </aside>
+    </div>
   </div>
 </section>
 
+<!-- ================================================================= -->
+<!-- BOOKING MODAL & TERMS CONFIRMATION                                -->
+<!-- ================================================================= -->
+<div id="booking-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200 overflow-y-auto">
+  <div class="relative w-full max-w-2xl rounded-3xl border border-ink-700 bg-ink-900 p-6 sm:p-9 shadow-2xl text-ink-100 my-8">
+    <button type="button" id="close-booking-modal" class="absolute top-5 right-5 text-ink-400 hover:text-ink-100 text-2xl font-bold">
+      ✕
+    </button>
+
+    <div class="border-b border-ink-800 pb-4">
+      <span class="text-xs font-bold uppercase tracking-wider text-orange-400">
+        NEXUS {isZh ? '在线预约申请' : 'Online Booking Request'}
+      </span>
+      <h3 class="text-2xl font-extrabold text-ink-100 mt-1">
+        {isZh ? '确认预约与派单意向' : 'Confirm Your Booking & Dispatch'}
+      </h3>
+    </div>
+
+    <!-- Booking Form -->
+    <form id="booking-form" class="mt-6 space-y-4">
+      
+      <!-- Team Selection Preference -->
+      <div class="rounded-xl border border-orange-500/30 bg-orange-500/10 p-4">
+        <label class="block text-xs font-bold text-orange-300 mb-1.5">
+          {isZh ? '首选服务团队或协调模式：' : 'Team / Dispatch Preference:'}
+        </label>
+        <select name="teamPreference" id="booking-team-select" class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2.5 text-sm text-ink-100 focus:border-orange-500 focus:outline-none">
+          <option value="central" selected>{isZh ? '由 NEXUS 协调团队（大多伦多统筹匹配 · 推荐）' : 'Let NEXUS coordinate (GTA-wide matching)'}</option>
+          <option value="001">{isZh ? 'NEXUS 001 | 张师傅团队（箱式货车 · 密西沙加及西区）' : 'NEXUS 001 | Master Zhang (Box Truck · West GTA)'}</option>
+          <option value="002">{isZh ? 'NEXUS 002 | 李师傅团队（皮卡与拖斗 · 万锦及士嘉堡）' : 'NEXUS 002 | Master Li (Pickup & Trailer · East GTA)'}</option>
+        </select>
+      </div>
+
+      <!-- Contact Info -->
+      <div class="grid sm:grid-cols-2 gap-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-ink-300 mb-1">{isZh ? '联系人姓名' : 'Full Name'}</label>
+          <input type="text" name="name" required class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2.5 text-sm text-ink-100 focus:border-orange-500 focus:outline-none" placeholder={isZh ? '例如：林先生 / Jack' : 'e.g. Lin / Jack'} />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink-300 mb-1">{isZh ? '联系电话' : 'Phone Number'}</label>
+          <input type="tel" name="phone" required class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2.5 text-sm text-ink-100 focus:border-orange-500 focus:outline-none" placeholder="(416) 000-0000" />
+        </div>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-ink-300 mb-1">{isZh ? '电子邮箱' : 'Email'}</label>
+          <input type="email" name="email" required class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2.5 text-sm text-ink-100 focus:border-orange-500 focus:outline-none" placeholder="name@domain.ca" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink-300 mb-1">{isZh ? '希望服务时间 (多伦多时间)' : 'Preferred Date & Time'}</label>
+          <input type="datetime-local" name="preferredAt" required class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2.5 text-sm text-ink-100 focus:border-orange-500 focus:outline-none" />
+        </div>
+      </div>
+
+      <!-- Addresses -->
+      <div class="grid sm:grid-cols-2 gap-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-ink-300 mb-1">{isZh ? '服务地址 / 搬出地址' : 'Pickup / Service Address'}</label>
+          <input type="text" name="origin" required class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2.5 text-sm text-ink-100 focus:border-orange-500 focus:outline-none" placeholder={isZh ? '例如：100 City Centre Dr, Mississauga' : 'Street address & postal code'} />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink-300 mb-1">{isZh ? '搬入地址 (如适用)' : 'Destination Address (if move)'}</label>
+          <input type="text" name="destination" class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2.5 text-sm text-ink-100 focus:border-orange-500 focus:outline-none" placeholder={isZh ? '例如：3600 Hwy 7, Markham' : 'Destination if moving'} />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-ink-300 mb-1">{isZh ? '电梯、停车或特殊物品说明 (选填)' : 'Elevator, Parking or Notes (Optional)'}</label>
+        <textarea name="notes" rows="2" class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2 text-sm text-ink-100 focus:border-orange-500 focus:outline-none" placeholder={isZh ? '如电梯预约时段、是否有过大红木家具等...' : 'Elevator booking times, heavy items, or access details...'}></textarea>
+      </div>
+
+      <!-- Terms & Agreement Checkbox -->
+      <div class="rounded-xl border border-ink-800 bg-ink-950 p-4 text-xs space-y-2">
+        <label class="flex items-start gap-2.5 text-ink-300 cursor-pointer">
+          <input type="checkbox" name="agreeTerms" required class="accent-orange-500 mt-0.5 rounded size-4 shrink-0" />
+          <span>
+            {isZh
+              ? '我已阅读并同意服务规则条款：确认参考估价用于规划，实际作业时间与加价项目由平台与师傅在开工前核实确认；危险品不包含在服务范围内。'
+              : 'I have read and agree to the service rules: the estimate is for planning; final timing and price are confirmed by dispatch prior to start.'}
+          </span>
+        </label>
+      </div>
+
+      <!-- Submit Button -->
+      <button
+        type="submit"
+        id="booking-submit-btn"
+        class="w-full rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black py-4 text-base shadow-lg transition-all"
+      >
+        {isZh ? '提交预约申请并生成追踪码 →' : 'Submit Booking & Get Live Tracker →'}
+      </button>
+
+      <!-- Booking Result Banner -->
+      <div id="booking-success-box" class="hidden rounded-2xl border border-emerald-500/40 bg-emerald-950/60 p-6 text-center space-y-3">
+        <span class="text-3xl block">🎉</span>
+        <h4 class="text-lg font-bold text-white">{isZh ? '预约申请已成功保存！' : 'Booking Request Saved!'}</h4>
+        <p class="text-xs text-emerald-200">
+          {isZh ? '预约追踪编号：' : 'Tracking Reference: '}
+          <strong id="booking-confirmed-id" class="text-base text-white px-2 py-0.5 bg-black/40 rounded">NZ-8291</strong>
+        </p>
+        <div class="pt-2">
+          <a
+            id="booking-track-link"
+            href="#"
+            class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-6 py-3 text-sm shadow-md"
+          >
+            {isZh ? '打开实时 GPS 进度追踪页 →' : 'Open Live GPS Tracker →'}
+          </a>
+        </div>
+      </div>
+
+    </form>
+  </div>
+</div>
+
 <script>
-  /* Instant Estimator island — vanilla TS with dynamic live recalculation */
-  const root = document.querySelector<HTMLElement>('[data-estimator]');
-  if (root) {
-    const a: Record<string, any> = JSON.parse(root.dataset.i18n ?? '{}');
-
-    const state = {
-      service: '',
-      volume: '',
-      step: 1 as 1 | 2 | 3,
-      details: {
-        moveType: 'full',
-        access: 'ground',
-        piano: false,
-        disassembly: false,
-        packing: false,
-        baths: '1',
-        condition: 'standard',
-        oven: false,
-        fridge: false,
-        windows: false,
-        carpet: false,
-        junk: 'none',
-        snowType: 'seasonal',
-        walkway: false,
-        ecoSalt: false,
-        iceScrape: false,
-        aeration: false,
-        mow: false,
-        leaves: false,
-        hedges: false,
-        gutters: false,
-      } as Record<string, any>,
+  (function () {
+    const selectedServices = new Set<string>();
+    const quantities: Record<string, number> = {
+      bedrooms: 1,
+      otherRooms: 0,
+      livingRoom: 1,
+      kitchen: 1,
+      basement: 0,
+      garage: 0,
     };
 
-    const BASE_RANGES: Record<string, Record<string, [number, number]>> = {
-      moving:  { '1': [395, 480], '2': [560, 680], '3': [720, 880], '4': [950, 1350] },
-      cleanup: { '1': [280, 360], '2': [380, 480], '3': [480, 620], '4': [620, 850] },
-      snow:    { small: [450, 580], medium: [620, 780], large: [820, 1100], commercial: [1200, 2400] },
-      yard:    { small: [190, 260], medium: [280, 390], large: [420, 600], plan: [680, 1200] },
-    };
+    // Pill Toggles
+    const pills = document.querySelectorAll('[data-service-pill]');
+    const emptyPrompt = document.getElementById('no-service-selected');
+    const summaryLines = document.getElementById('summary-lines');
+    const summaryTotal = document.getElementById('summary-total-price');
+    const scopeList = document.getElementById('scope-list');
+    const copyBtn = document.getElementById('copy-summary-btn') as HTMLButtonElement | null;
+    const copyBtnText = document.getElementById('copy-btn-text');
+    const bookBtn = document.getElementById('open-booking-modal-btn') as HTMLButtonElement | null;
+    const savingLine = document.getElementById('bundle-saving-line');
+    const savingAmt = document.getElementById('bundle-saving-amt');
 
-    const panels = {
-      s1: root.querySelector<HTMLElement>('[data-step="1"]')!,
-      s2: root.querySelector<HTMLElement>('[data-step="2"]')!,
-      s3: root.querySelector<HTMLFormElement>('[data-step="3"]')!,
-      success: root.querySelector<HTMLElement>('[data-step="success"]')!,
-    };
-    const btnPrev = root.querySelector<HTMLButtonElement>('[data-prev]')!;
-    const btnNext = root.querySelector<HTMLButtonElement>('[data-next]')!;
-    const btnSubmit = root.querySelector<HTMLButtonElement>('[data-submit]')!;
-    const priceEl = root.querySelector<HTMLElement>('.price-value')!;
-    const banner = root.querySelector<HTMLElement>('[data-price-banner]')!;
-    const stepError = root.querySelector<HTMLElement>('.step-error')!;
-    const volumeWrapper = root.querySelector<HTMLElement>('#volume-wrapper')!;
-    const destPostalRow = root.querySelector<HTMLElement>('#dest-postal-row')!;
-    const trackBtn = root.querySelector<HTMLAnchorElement>('#track-link-btn')!;
-    const trackHint = root.querySelector<HTMLElement>('#track-hint')!;
-
-    // Set min date on date input to today
-    const dateInput = panels.s3.querySelector<HTMLInputElement>('input[name="targetDate"]');
-    if (dateInput) {
-      dateInput.min = new Date().toISOString().split('T')[0];
-    }
-
-    function calculatePrice(): [number, number] | null {
-      if (!state.service || !state.volume) return null;
-      const base = BASE_RANGES[state.service]?.[state.volume];
-      if (!base) return null;
-
-      let low = base[0];
-      let high = base[1];
-      const d = state.details;
-
-      if (state.service === 'moving') {
-        if (d.moveType === 'labour') { low -= 120; high -= 120; }
-        if (d.access === 'elevator') { low += 60; high += 60; }
-        if (d.access === 'stairs') { low += 50; high += 50; }
-        if (d.piano) { low += 180; high += 180; }
-        if (d.disassembly) { low += 75; high += 75; }
-        if (d.packing) { low += 45; high += 45; }
+    function toggleService(id: string, force?: boolean) {
+      if (force !== undefined) {
+        if (force) selectedServices.add(id);
+        else selectedServices.delete(id);
+      } else {
+        if (selectedServices.has(id)) selectedServices.delete(id);
+        else selectedServices.add(id);
       }
 
-      if (state.service === 'cleanup') {
-        const baths = Number(d.baths || '1');
-        if (baths > 1) {
-          const extra = (baths - 1) * 60;
-          low += extra; high += extra;
-        }
-        if (d.condition === 'heavy') { low += 95; high += 95; }
-        if (d.oven) { low += 50; high += 50; }
-        if (d.fridge) { low += 45; high += 45; }
-        if (d.windows) { low += 65; high += 65; }
-        if (d.carpet) { low += 85; high += 85; }
-        if (d.junk === 'light') { low += 120; high += 120; }
-        if (d.junk === 'medium') { low += 260; high += 260; }
-        if (d.junk === 'heavy') { low += 480; high += 480; }
-      }
-
-      if (state.service === 'snow') {
-        if (d.snowType === 'per_visit') {
-          const S: Record<string, [number, number]> = {
-            small: [95, 130], medium: [130, 180], large: [190, 260], commercial: [280, 450],
-          };
-          const sBase = S[state.volume] || [120, 160];
-          low = sBase[0]; high = sBase[1];
-          if (d.walkway) { low += 35; high += 35; }
-          if (d.ecoSalt) { low += 25; high += 25; }
+      // Update pills appearance
+      pills.forEach((p) => {
+        const pillId = (p as HTMLElement).dataset.servicePill;
+        const check = p.querySelector('.pill-check');
+        if (pillId && selectedServices.has(pillId)) {
+          p.classList.add('border-orange-500', 'bg-orange-500/10', 'text-orange-400');
+          p.classList.remove('border-ink-700', 'bg-ink-900', 'text-ink-300');
+          if (check) check.textContent = '✓';
         } else {
-          if (d.walkway) { low += 120; high += 120; }
-          if (d.ecoSalt) { low += 80; high += 80; }
+          p.classList.remove('border-orange-500', 'bg-orange-500/10', 'text-orange-400');
+          p.classList.add('border-ink-700', 'bg-ink-900', 'text-ink-300');
+          if (check) check.textContent = '';
         }
-        if (d.iceScrape) { low += 45; high += 45; }
-      }
-
-      if (state.service === 'yard') {
-        if (d.aeration) { low += 140; high += 140; }
-        if (d.mow) { low += 180; high += 180; }
-        if (d.leaves) { low += 160; high += 160; }
-        if (d.hedges) { low += 120; high += 120; }
-        if (d.gutters) { low += 150; high += 150; }
-      }
-
-      return [Math.max(low, 80), Math.max(high, 100)];
-    }
-
-    function refreshPrice() {
-      const calc = calculatePrice();
-      if (!calc) {
-        priceEl.textContent = '—';
-      } else {
-        priceEl.textContent = `$${calc[0].toLocaleString('en-CA')} – $${calc[1].toLocaleString('en-CA')} CAD`;
-      }
-    }
-
-    function paintProgress() {
-      root.querySelectorAll<HTMLElement>('[data-progress]').forEach((li) => {
-        const n = Number(li.dataset.progress);
-        const dot = li.querySelector('.progress-dot') as HTMLElement;
-        dot.classList.toggle('bg-copper-500', n <= state.step);
-        dot.classList.toggle('text-slate-950', n <= state.step);
-        dot.classList.toggle('border-copper-500', n <= state.step);
-        li.querySelector('.progress-line')?.classList.toggle('bg-copper-600', n < state.step);
       });
-    }
 
-    function showStep(n: 1 | 2 | 3 | 'success') {
-      Object.values(panels).forEach((p) => p.classList.add('hidden'));
-      if (n === 'success') {
-        panels.success.classList.remove('hidden');
-        banner.classList.add('opacity-40');
-      } else {
-        (n === 1 ? panels.s1 : n === 2 ? panels.s2 : panels.s3).classList.remove('hidden');
-        banner.classList.remove('opacity-40');
-      }
-      state.step = n === 'success' ? 3 : n;
-      paintProgress();
-      updateNav();
-
-      // Show specific details panel on step 2
-      if (state.step === 2) {
-        root.querySelectorAll<HTMLElement>('.service-details').forEach((el) => {
-          el.hidden = el.dataset.detailsFor !== state.service;
-        });
-      }
-      // Toggle moving dest postal code on step 3
-      if (state.step === 3 && destPostalRow) {
-        destPostalRow.hidden = state.service !== 'moving';
-      }
-    }
-
-    function updateNav() {
-      const onFinal = state.step === 3;
-      btnPrev.disabled = state.step === 1;
-      btnNext.classList.toggle('hidden', onFinal);
-      btnSubmit.classList.toggle('hidden', !onFinal);
-
-      const complete =
-        (state.step === 1 && state.service && state.volume) ||
-        state.step === 2 ||
-        state.step === 3;
-
-      btnNext.disabled = !complete;
-      btnSubmit.disabled = false;
-    }
-
-    function showErr(msg: string) {
-      stepError.textContent = msg;
-      stepError.classList.remove('hidden');
-    }
-
-    /* Primary service buttons */
-    root.querySelectorAll<HTMLButtonElement>('[data-select="service"]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        root.querySelectorAll<HTMLButtonElement>('[data-select="service"]').forEach((b) => {
-          b.setAttribute('aria-pressed', 'false');
-          b.classList.remove('!border-copper-500', 'bg-copper-500/10');
-        });
-        btn.setAttribute('aria-pressed', 'true');
-        btn.classList.add('!border-copper-500', 'bg-copper-500/10');
-
-        state.service = btn.dataset.value ?? '';
-        state.volume = '';
-
-        volumeWrapper.hidden = false;
-        root.querySelectorAll<HTMLElement>('.volume-group').forEach((g) => {
-          g.hidden = g.dataset.group !== state.service;
-        });
-
-        // Reset volume button selection
-        root.querySelectorAll<HTMLButtonElement>('[data-select="volume"]').forEach((b) => {
-          b.setAttribute('aria-pressed', 'false');
-          b.classList.remove('!border-copper-500', 'bg-copper-500/10');
-        });
-
-        stepError.classList.add('hidden');
-        refreshPrice();
-        updateNav();
-      });
-    });
-
-    /* Primary volume buttons */
-    root.querySelectorAll<HTMLButtonElement>('[data-select="volume"]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const group = btn.closest('.volume-group') as HTMLElement;
-        group.querySelectorAll<HTMLButtonElement>('[data-select="volume"]').forEach((b) => {
-          b.setAttribute('aria-pressed', 'false');
-          b.classList.remove('!border-copper-500', 'bg-copper-500/10');
-        });
-        btn.setAttribute('aria-pressed', 'true');
-        btn.classList.add('!border-copper-500', 'bg-copper-500/10');
-
-        state.volume = btn.dataset.value ?? '';
-        stepError.classList.add('hidden');
-        refreshPrice();
-        updateNav();
-      });
-    });
-
-    /* Radio-like option buttons in Step 2 (moveType, access, baths, condition, junk, snowType) */
-    root.querySelectorAll<HTMLButtonElement>('.opt-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const optKey = btn.dataset.opt!;
-        const parent = btn.parentElement!;
-        parent.querySelectorAll<HTMLButtonElement>('.opt-btn').forEach((b) => {
-          b.setAttribute('aria-pressed', 'false');
-          b.classList.remove('!border-copper-500', 'bg-copper-500/15', 'text-copper-200');
-        });
-        btn.setAttribute('aria-pressed', 'true');
-        btn.classList.add('!border-copper-500', 'bg-copper-500/15', 'text-copper-200');
-
-        state.details[optKey] = btn.dataset.val!;
-        refreshPrice();
-      });
-    });
-
-    /* Multi-select check-chips in Step 2 */
-    root.querySelectorAll<HTMLButtonElement>('.check-chip').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const checkKey = btn.dataset.check!;
-        const active = btn.classList.toggle('!border-copper-500');
-        btn.classList.toggle('bg-copper-500/15', active);
-        btn.classList.toggle('text-copper-200', active);
-
-        state.details[checkKey] = active;
-        refreshPrice();
-      });
-    });
-
-    function validateStep3(): string | null {
-      const form = panels.s3;
-      const get = (n: string) => (form.elements.namedItem(n) as HTMLInputElement)?.value?.trim() ?? '';
-      if (get('postalCode').length < 6) return a.errors?.postal ?? 'Use format L6A 1A1';
-      if (!get('name')) return a.errors?.required ?? 'Required';
-      if (!/^[+()\-.\s\d]{7,20}$/.test(get('phone'))) return a.errors?.phone ?? 'Invalid phone';
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(get('email'))) return a.errors?.email ?? 'Invalid email';
-      return null;
-    }
-
-    btnNext.addEventListener('click', () => {
-      if (state.step === 1) {
-        if (!state.service) return showErr(a.selectService ?? 'Select a service');
-        if (!state.volume) return showErr(a.selectVolume ?? 'Select a size');
-        return showStep(2);
-      }
-      if (state.step === 2) {
-        return showStep(3);
-      }
-    });
-
-    btnPrev.addEventListener('click', () => {
-      showStep(state.step === 3 ? 2 : 1);
-    });
-
-    /* Submit → /api/quote */
-    btnSubmit.addEventListener('click', async () => {
-      const err = validateStep3();
-      if (err) return showErr(err);
-
-      const form = panels.s3;
-      const val = (n: string) => (form.elements.namedItem(n) as HTMLInputElement)?.value?.trim() ?? '';
-      const rangeMatch = priceEl.textContent?.match(/\$([\d,]+)\s*[–-]\s*\$([\d,]+)/);
-
-      btnSubmit.disabled = true;
-      btnSubmit.textContent = a.submitting ?? 'Sending…';
-
-      try {
-        const res = await fetch('/api/quote', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            service: state.service,
-            volume: state.volume,
-            details: state.details,
-            targetDate: val('targetDate'),
-            urgency: val('urgency'),
-            destPostalCode: val('destPostalCode'),
-            postalCode: val('postalCode'),
-            name: val('name'),
-            email: val('email'),
-            phone: val('phone'),
-            notes: val('notes'),
-            companyWebsite: val('companyWebsite'),
-            locale: root.dataset.locale,
-            priceLow: rangeMatch ? Number(rangeMatch[1].replace(/,/g, '')) : null,
-            priceHigh: rangeMatch ? Number(rangeMatch[2].replace(/,/g, '')) : null,
-          }),
-        });
-
-        const data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error ?? 'Request failed');
-
-        if (data.trackUrl && trackBtn) {
-          trackBtn.href = data.trackUrl;
-          trackBtn.classList.remove('hidden');
-          trackBtn.classList.add('inline-flex');
-          if (trackHint) trackHint.classList.remove('hidden');
+      // Show/Hide Panels
+      ['move', 'junk', 'clean', 'yard', 'snow'].forEach((sid) => {
+        const panel = document.getElementById(`panel-${sid}`);
+        if (panel) {
+          if (selectedServices.has(sid)) panel.classList.remove('hidden');
+          else panel.classList.add('hidden');
         }
+      });
 
-        showStep('success');
-      } catch (err: any) {
-        showErr(root.dataset.locale === 'zh' ? '提交失败，请致电我们。' : 'Submission failed — please call us instead.');
-      } finally {
-        btnSubmit.disabled = false;
-        btnSubmit.textContent = a.submit ?? 'Request firm quote';
+      if (emptyPrompt) {
+        if (selectedServices.size === 0) emptyPrompt.classList.remove('hidden');
+        else emptyPrompt.classList.add('hidden');
       }
+
+      calculate();
+    }
+
+    pills.forEach((p) => {
+      p.addEventListener('click', () => {
+        const sid = (p as HTMLElement).dataset.servicePill;
+        if (sid) toggleService(sid);
+      });
     });
 
-    /* Restart */
-    root.querySelector('[data-restart]')?.addEventListener('click', () => {
-      state.service = '';
-      state.volume = '';
-      panels.s3.reset();
-
-      root.querySelectorAll<HTMLButtonElement>('[data-select]').forEach((b) => {
-        b.setAttribute('aria-pressed', 'false');
-        b.classList.remove('!border-copper-500', 'bg-copper-500/10');
+    // Handle Quantity Steppers
+    document.querySelectorAll('[data-qty-inc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = (btn as HTMLElement).dataset.qtyInc;
+        if (key && quantities[key] !== undefined) {
+          quantities[key]++;
+          const el = document.querySelector(`[data-qty-val="${key}"]`);
+          if (el) el.textContent = String(quantities[key]);
+          calculate();
+        }
       });
-      root.querySelectorAll<HTMLButtonElement>('.opt-btn').forEach((b) => {
-        b.setAttribute('aria-pressed', 'false');
-        b.classList.remove('!border-copper-500', 'bg-copper-500/15', 'text-copper-200');
-      });
-      root.querySelectorAll<HTMLButtonElement>('.check-chip').forEach((b) => {
-        b.classList.remove('!border-copper-500', 'bg-copper-500/15', 'text-copper-200');
-      });
-
-      volumeWrapper.hidden = true;
-      root.querySelectorAll<HTMLElement>('.volume-group').forEach((g) => (g.hidden = true));
-      priceEl.textContent = '—';
-      if (trackBtn) trackBtn.classList.add('hidden');
-      if (trackHint) trackHint.classList.add('hidden');
-      showStep(1);
     });
 
-    showStep(1);
-  }
+    document.querySelectorAll('[data-qty-dec]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = (btn as HTMLElement).dataset.qtyDec;
+        if (key && quantities[key] !== undefined && quantities[key] > 0) {
+          quantities[key]--;
+          const el = document.querySelector(`[data-qty-val="${key}"]`);
+          if (el) el.textContent = String(quantities[key]);
+          calculate();
+        }
+      });
+    });
+
+    // Inputs change listeners
+    const inputs = [
+      'move-crew-select', 'move-travel-select', 'move-stairs-select', 'move-special-select',
+      'junk-load-select', 'junk-stairs-select',
+      'clean-size-select', 'clean-opt-oven', 'clean-opt-fridge', 'clean-opt-cabinets',
+      'yard-size-select', 'yard-waste-opt',
+      'snow-driveway-select', 'snow-walkway-opt',
+    ];
+    inputs.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', calculate);
+    });
+
+    function calculate() {
+      let linesHtml = '';
+      let scopes: string[] = [];
+      let total = 0;
+      let serviceLinesCount = 0;
+
+      // 1. Moving Calc
+      if (selectedServices.has('move')) {
+        serviceLinesCount++;
+        const crewRate = Number((document.getElementById('move-crew-select') as HTMLSelectElement)?.value || 100);
+        const travelHrs = Number((document.getElementById('move-travel-select') as HTMLSelectElement)?.value || 1);
+        const stairsFee = Number((document.getElementById('move-stairs-select') as HTMLSelectElement)?.value || 0);
+        const specialFee = Number((document.getElementById('move-special-select') as HTMLSelectElement)?.value || 0);
+
+        const extraRooms = Math.max(0, quantities.bedrooms + quantities.otherRooms - 1);
+        const extraAreas = quantities.kitchen + quantities.garage + quantities.basement + quantities.livingRoom;
+        const workHrs = 2 + extraRooms + Math.floor(extraAreas * 0.5);
+        const totalHrs = workHrs + travelHrs;
+
+        const movePrice = totalHrs * crewRate + stairsFee + specialFee;
+        total += movePrice;
+
+        const addText = document.getElementById('move-calc-added');
+        if (addText) addText.textContent = `+${extraRooms + Math.floor(extraAreas * 0.5)} hr`;
+        const travText = document.getElementById('move-calc-travel');
+        if (travText) travText.textContent = `+${travelHrs} hr`;
+        const totHrsText = document.getElementById('move-calc-total-hours');
+        if (totHrsText) totHrsText.textContent = `${totalHrs} 小时 (hrs)`;
+
+        linesHtml += `
+          <div class="flex justify-between items-start">
+            <div>
+              <strong class="text-ink-100 block">搬家搬运 / Moving</strong>
+              <small class="text-[11px] text-ink-400 block">${workHrs}h 作业 + ${travelHrs}h 车程 · $${crewRate}/h${stairsFee ? ` + 楼梯 $${stairsFee}` : ''}${specialFee ? ` + 特殊物品 $${specialFee}` : ''}</small>
+            </div>
+            <b class="text-ink-100 font-bold">$${movePrice}</b>
+          </div>
+        `;
+        scopes.push('家具电器专业防护包裹、装车、运输与到达卸车安置');
+      }
+
+      // 2. Junk Calc
+      if (selectedServices.has('junk')) {
+        serviceLinesCount++;
+        const loadFee = Number((document.getElementById('junk-load-select') as HTMLSelectElement)?.value || 330);
+        const stairsFee = Number((document.getElementById('junk-stairs-select') as HTMLSelectElement)?.value || 0);
+        const junkPrice = loadFee + stairsFee;
+        total += junkPrice;
+
+        linesHtml += `
+          <div class="flex justify-between items-start">
+            <div>
+              <strong class="text-ink-100 block">杂物清运 / Junk Removal</strong>
+              <small class="text-[11px] text-ink-400 block">包含搬出装车与环保合规清运处理</small>
+            </div>
+            <b class="text-ink-100 font-bold">$${junkPrice}</b>
+          </div>
+        `;
+        scopes.push('按所选装载量人工搬出、装车及符合市政法规合规处置');
+      }
+
+      // 3. Clean Calc
+      if (selectedServices.has('clean')) {
+        serviceLinesCount++;
+        const baseClean = Number((document.getElementById('clean-size-select') as HTMLSelectElement)?.value || 300);
+        const oven = (document.getElementById('clean-opt-oven') as HTMLInputElement)?.checked ? 40 : 0;
+        const fridge = (document.getElementById('clean-opt-fridge') as HTMLInputElement)?.checked ? 40 : 0;
+        const cab = (document.getElementById('clean-opt-cabinets') as HTMLInputElement)?.checked ? 60 : 0;
+        const cleanPrice = baseClean + oven + fridge + cab;
+        total += cleanPrice;
+
+        linesHtml += `
+          <div class="flex justify-between items-start">
+            <div>
+              <strong class="text-ink-100 block">房间清洁 / Deep Clean</strong>
+              <small class="text-[11px] text-ink-400 block">全屋地面、卫浴除钙除垢及厨房除油</small>
+            </div>
+            <b class="text-ink-100 font-bold">$${cleanPrice}</b>
+          </div>
+        `;
+        scopes.push('房间地面、全套卫生间彻底除垢与厨房表面深度消毒');
+      }
+
+      // 4. Yard Calc
+      if (selectedServices.has('yard')) {
+        serviceLinesCount++;
+        const baseYard = Number((document.getElementById('yard-size-select') as HTMLSelectElement)?.value || 260);
+        const waste = (document.getElementById('yard-waste-opt') as HTMLInputElement)?.checked ? 75 : 0;
+        const yardPrice = baseYard + waste;
+        total += yardPrice;
+
+        linesHtml += `
+          <div class="flex justify-between items-start">
+            <div>
+              <strong class="text-ink-100 block">庭院管理 / Yard Care</strong>
+              <small class="text-[11px] text-ink-400 block">杂草整理、修剪${waste ? '与废料清运' : ''}</small>
+            </div>
+            <b class="text-ink-100 font-bold">$${yardPrice}</b>
+          </div>
+        `;
+        scopes.push('庭院草坪边缘修整、落叶清理与四季植物基础养护');
+      }
+
+      // 5. Snow Calc
+      if (selectedServices.has('snow')) {
+        serviceLinesCount++;
+        const baseSnow = Number((document.getElementById('snow-driveway-select') as HTMLSelectElement)?.value || 75);
+        const walk = (document.getElementById('snow-walkway-opt') as HTMLInputElement)?.checked ? 15 : 0;
+        const snowPrice = baseSnow + walk;
+        total += snowPrice;
+
+        linesHtml += `
+          <div class="flex justify-between items-start">
+            <div>
+              <strong class="text-ink-100 block">冬季铲雪 / Snow Clearing</strong>
+              <small class="text-[11px] text-ink-400 block">车道除雪${walk ? '与门前人行道清理' : ''}</small>
+            </div>
+            <b class="text-ink-100 font-bold">$${snowPrice}</b>
+          </div>
+        `;
+        scopes.push('车道积雪人工铲净与环保安全撒盐防滑');
+      }
+
+      // Multi-service Bundle Discount
+      let discount = 0;
+      if (serviceLinesCount >= 3) {
+        discount = 50;
+      } else if (serviceLinesCount === 2) {
+        discount = 25;
+      }
+
+      if (discount > 0) {
+        total = Math.max(0, total - discount);
+        if (savingLine && savingAmt) {
+          savingLine.classList.remove('hidden');
+          savingAmt.textContent = `−$${discount} CAD`;
+        }
+      } else {
+        if (savingLine) savingLine.classList.add('hidden');
+      }
+
+      // Update UI
+      if (summaryLines) {
+        summaryLines.innerHTML = linesHtml || '<p class="text-ink-400 text-xs py-2">请在上方选择服务项目。</p>';
+      }
+      if (summaryTotal) {
+        summaryTotal.textContent = `$${total} CAD`;
+      }
+      if (scopeList) {
+        scopeList.innerHTML = scopes.length
+          ? scopes.map((s) => `<li>${s}</li>`).join('')
+          : '<li>请选定服务项目</li>';
+      }
+
+      const hasItems = selectedServices.size > 0;
+      if (copyBtn) copyBtn.disabled = !hasItems;
+      if (bookBtn) bookBtn.disabled = !hasItems;
+    }
+
+    // Copy Summary Action
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        const text = `【NEXUS 搬家与家居服务 — 询价摘要】\n已选服务: ${Array.from(selectedServices).join(', ')}\n参考总价: ${summaryTotal?.textContent}\n包含项目:\n• ${Array.from(scopeList?.children || []).map((c) => c.textContent).join('\n• ')}\n\n此估价供参考，以最终确认排期为准。`;
+        try {
+          await navigator.clipboard.writeText(text);
+          if (copyBtnText) copyBtnText.textContent = '✓ 已复制到剪贴板！';
+          setTimeout(() => {
+            if (copyBtnText) copyBtnText.textContent = '复制询价摘要';
+          }, 2500);
+        } catch (err) {
+          console.error(err);
+        }
+      });
+    }
+
+    // Booking Modal Opening & Closing
+    const modal = document.getElementById('booking-modal');
+    const closeBtn = document.getElementById('close-booking-modal');
+    const bookingForm = document.getElementById('booking-form');
+    const bookingSubmit = document.getElementById('booking-submit-btn');
+    const successBox = document.getElementById('booking-success-box');
+    const confirmedId = document.getElementById('booking-confirmed-id');
+    const trackLink = document.getElementById('booking-track-link') as HTMLAnchorElement | null;
+
+    if (bookBtn && modal) {
+      bookBtn.addEventListener('click', () => {
+        modal.classList.remove('opacity-0', 'pointer-events-none');
+      });
+    }
+
+    if (closeBtn && modal) {
+      closeBtn.addEventListener('click', () => {
+        modal.classList.add('opacity-0', 'pointer-events-none');
+      });
+    }
+
+    if (modal) {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.add('opacity-0', 'pointer-events-none');
+      });
+    }
+
+    // Booking Form Submission to /api/book
+    if (bookingForm && bookingSubmit && successBox) {
+      bookingForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        bookingSubmit.setAttribute('disabled', 'true');
+        bookingSubmit.textContent = '正在保存预约...';
+
+        const formData = new FormData(bookingForm as HTMLFormElement);
+        const payload = {
+          name: formData.get('name'),
+          phone: formData.get('phone'),
+          email: formData.get('email'),
+          preferredAt: formData.get('preferredAt'),
+          origin: formData.get('origin'),
+          destination: formData.get('destination'),
+          notes: formData.get('notes'),
+          team: formData.get('teamPreference'),
+          selectedServices: Array.from(selectedServices),
+          estimatedTotal: summaryTotal?.textContent,
+        };
+
+        try {
+          const res = await fetch('/api/book', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+
+          if (data.ok) {
+            bookingSubmit.classList.add('hidden');
+            successBox.classList.remove('hidden');
+            if (confirmedId) confirmedId.textContent = data.jobId;
+            if (trackLink) trackLink.href = data.trackUrl;
+          }
+        } catch (err) {
+          console.error(err);
+          bookingSubmit.removeAttribute('disabled');
+          bookingSubmit.textContent = '提交失败，请重试';
+        }
+      });
+    }
+
+    // Check URL parameters for bundle preselection
+    const params = new URLSearchParams(window.location.search);
+    const serviceParam = params.get('service');
+    const bundleParam = params.get('bundle');
+    const teamParam = params.get('team');
+
+    if (teamParam) {
+      const teamSelect = document.getElementById('booking-team-select') as HTMLSelectElement | null;
+      if (teamSelect) teamSelect.value = teamParam;
+    }
+
+    if (serviceParam) {
+      toggleService(serviceParam, true);
+    } else if (bundleParam === 'move_clean') {
+      toggleService('move', true);
+      toggleService('clean', true);
+    } else if (bundleParam === 'move_junk') {
+      toggleService('move', true);
+      toggleService('junk', true);
+    } else if (bundleParam === 'full_handover') {
+      toggleService('move', true);
+      toggleService('clean', true);
+      toggleService('junk', true);
+    } else {
+      // Default: select 'move'
+      toggleService('move', true);
+    }
+  })();
 </script>

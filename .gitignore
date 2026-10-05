@@ -14,3 +14,4 @@ src/worker-configuration.d.ts
 .DS_Store
 *.log
 /tmp/
+.backup_src_classic/

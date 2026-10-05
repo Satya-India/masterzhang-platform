@@ -6,21 +6,22 @@ export const LOCALES: { code: Locale; label: string; htmlLang: string }[] = [
 ];
 
 export const SITE = {
-  name: 'Nexus Care',
-  nameZh: 'Nexus Care · 综合物业服务',
+  name: 'NEXUS Moving & Home Services',
+  nameZh: 'NEXUS 搬家与家居服务',
+  tagline: '每一组团队，都有自己的服务窗口 · 统一品牌 · 专属团队 · 在线预约',
+  taglineEn: 'Every team has its own service window · One brand · Dedicated teams · Online requests',
   phone: '+1 (416) 846-3253',
   phoneHref: '+14168463253',
-  email: 'hello@nexuscare.ca',
-  rfpEmail: 'rfp@nexuscare.ca',
+  email: 'hello@nexusmovers.ca',
+  rfpEmail: 'partner@nexusmovers.ca',
   address: {
-    /** Street address — leave empty until a physical office address is confirmed. */
     street: '',
-    city: 'Markham',
+    city: 'Toronto & GTA',
     region: 'ON',
-    postal: 'L3S 1K8',
+    postal: '',
     country: 'CA',
   },
-  hours: 'Mon–Sat 07:00–21:00 · Sun 08:00–18:00',
+  hours: 'Mon–Sun 07:00–21:00',
 } as const;
 
 
@@ -33,20 +34,25 @@ export function localePath(path: string, locale: Locale): string {
 
 export const en = {
   nav: {
+    home: 'Home',
+    teams: 'Teams',
     services: 'Services',
-    areas: 'Service Areas',
-    reviews: 'Reviews',
-    estimate: 'Instant Estimate',
-    commercial: 'Commercial RFP',
+    bundles: 'Bundles',
+    partners: 'Partners',
+    tracking: 'Live Status',
+    estimate: 'Online Estimate',
+    book: 'Request Service',
+    commercial: 'Partner RFP',
     phone: 'Call dispatch',
   },
   hero: {
-    eyebrow: 'Markham & York Region · Licensed & Insured · Dispatched 7 Days a Week',
-    titleA: 'Moving, Cleaning & Property Care —',
-    titleB: 'Without the Chaos.',
-    sub: 'Stop calling 4 different contractors. From careful furniture transport and move-out deep cleans to prompt junk haul-away and winter snow clearing — one trusted, five-star crew handles it all with upfront fixed pricing and live GPS tracking.',
-    ctaPrimary: 'Get Instant Ballpark ↓',
-    ctaSecondary: 'Call Dispatch',
+    eyebrow: 'Serving Toronto and the Greater Toronto Area',
+    titleA: 'Every team has',
+    titleB: 'its own service window.',
+    sub: 'One brand · Dedicated teams · Online requests. Arrange moving, junk removal, cleaning, yard care and snow clearing in one place.',
+    ctaPrimary: 'Choose a Team ↓',
+    ctaSecondary: 'Online Estimate',
+    visualCaption: 'Brand imagery is illustrative. Team members, vehicles and service areas will be shown after verification.',
     quickCard: {
       liveStatus: 'Crews Active in York Region Today',
       title: 'Instant Rates & Inclusions',

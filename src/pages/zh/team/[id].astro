@@ -1,0 +1,147 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { type Locale } from '@/lib/i18n';
+
+export function getStaticPaths() {
+  return [
+    { params: { id: '001' } },
+    { params: { id: '002' } },
+  ];
+}
+
+const { id } = Astro.params;
+const locale: Locale = 'zh';
+
+const teamData = {
+  '001': {
+    name: 'NEXUS 001 · 张师傅团队',
+    vehicle: '16–26 尺重型商用箱式货车（配液压升降尾板）',
+    experience: '2018 年从业 · 累计完成 2,000+ 趟大多伦多搬运作业',
+    zone: '密西沙加、奥克维尔、怡陶碧谷及多伦多西区',
+    img: '/nexus-team-hero.webp',
+    specialties: [
+      '整栋独立屋、联排别墅及大户型家庭整体搬家',
+      '公寓大楼预约电梯时段精准调度与快速装卸',
+      '贵重实木家具、加厚防刮毛毯保护与地面铺垫防护',
+      '立式钢琴、大型健身器械及易碎艺术品安全防震搬运',
+    ],
+    crewSize: '带队班长 + 2–3 位资深搬家专业师傅',
+    rates: '货车 + 2人 $100/小时起（明码标价无隐形加价）',
+  },
+  '002': {
+    name: 'NEXUS 002 · 李师傅团队',
+    vehicle: '大马力四驱皮卡 + 12 尺加长封闭清运拖斗',
+    experience: '2020 年从业 · 累计完成 1,500+ 趟交房清空与清运',
+    zone: '万锦、列治文山、士嘉堡及约克区',
+    img: '/nexus-platform-hero.webp',
+    specialties: [
+      '中小户型灵活快捷搬家搬运与单件急件运送',
+      '退租交房废旧旧家具清运与大件杂物合规倾倒处置',
+      '搬家前后庭院草坪整理、落叶清理与市政袋装外运',
+      '冬季紧急车道机械除雪铲雪与环保安全撒盐防滑',
+    ],
+    crewSize: '带队班长 + 1–2 位多技能作业师傅',
+    rates: '皮卡与拖斗灵活计价，支持按车次或小时结算',
+  },
+}[id ?? '001'];
+---
+
+<BaseLayout
+  title={`${teamData.name} | NEXUS 搬家与家居服务`}
+  description={`${teamData.name}专属服务主页。已核验车队配置、常驻服务区域与在线预约入口。`}
+  path={`/zh/team/${id}`}
+  {locale}
+>
+  <div class="pt-24 pb-20 mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+    <!-- Breadcrumb -->
+    <nav class="mb-6 flex items-center gap-2 text-xs text-ink-400">
+      <a href="/zh" class="hover:text-orange-400">首页</a>
+      <span>/</span>
+      <a href="/zh#platform" class="hover:text-orange-400">服务团队</a>
+      <span>/</span>
+      <span class="text-ink-200 font-semibold">{id}</span>
+    </nav>
+
+    <!-- Main Profile Card -->
+    <div class="rounded-3xl border border-ink-700/60 bg-ink-900 overflow-hidden shadow-2xl">
+      <div class="relative h-64 sm:h-80 w-full overflow-hidden bg-ink-950">
+        <img
+          src={teamData.img}
+          alt={teamData.name}
+          class="h-full w-full object-cover object-center"
+        />
+        <div class="absolute inset-0 bg-gradient-to-t from-ink-900 via-transparent to-transparent"></div>
+        <div class="absolute bottom-6 left-6 right-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <span class="rounded-md bg-[#064532] text-[#f4c360] px-3 py-1 text-xs font-black tracking-wide border border-[#0a5840]">
+              NEXUS {id}
+            </span>
+            <h1 class="text-2xl sm:text-4xl font-extrabold text-white mt-2">
+              {teamData.name}
+            </h1>
+          </div>
+          <span class="rounded-full bg-emerald-500/20 border border-emerald-500/40 px-3.5 py-1 text-xs font-bold text-emerald-300 self-start sm:self-auto">
+            ✓ 平台认证审核车队
+          </span>
+        </div>
+      </div>
+
+      <div class="p-6 sm:p-10 space-y-8">
+        <!-- Details Grid -->
+        <div class="grid sm:grid-cols-2 gap-6 border-b border-ink-800 pb-8">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-orange-400 block mb-1">执勤车辆配备</span>
+            <p class="text-base font-semibold text-ink-100">{teamData.vehicle}</p>
+          </div>
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-orange-400 block mb-1">主要常驻覆盖区域</span>
+            <p class="text-base font-semibold text-ink-100">{teamData.zone}</p>
+          </div>
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-orange-400 block mb-1">从业资历与记录</span>
+            <p class="text-base font-semibold text-ink-100">{teamData.experience}</p>
+          </div>
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-orange-400 block mb-1">参考基准费率</span>
+            <p class="text-base font-semibold text-ink-100">{teamData.rates}</p>
+          </div>
+        </div>
+
+        <!-- Specialties List -->
+        <div>
+          <h2 class="text-lg font-bold text-ink-100 mb-4">核心作业优势与服务包含</h2>
+          <ul class="grid sm:grid-cols-2 gap-3 text-sm text-ink-300">
+            {teamData.specialties.map((item) => (
+              <li class="flex items-center gap-2.5 rounded-xl border border-ink-800 bg-ink-950 p-3.5">
+                <span class="text-emerald-400 font-bold">✓</span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <!-- Call to Action -->
+        <div class="pt-6 border-t border-ink-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <strong class="text-ink-100 block text-base font-bold">希望由本组团队为您执行服务？</strong>
+            <span class="text-xs text-ink-400">在线提交意向日期与工作量，平台核对后直接为您确认排期。</span>
+          </div>
+          <div class="flex items-center gap-3 w-full sm:w-auto">
+            <a
+              href={`/zh#estimate?team=${id}`}
+              class="w-full sm:w-auto inline-flex justify-center items-center rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-extrabold px-6 py-3.5 text-sm shadow-md transition-all"
+            >
+              预约本团队 →
+            </a>
+            <a
+              href="/zh#platform"
+              class="hidden sm:inline-flex rounded-xl border border-ink-600 bg-ink-800 px-4 py-3.5 text-sm font-semibold text-ink-300 hover:text-white"
+            >
+              返回团队列表
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

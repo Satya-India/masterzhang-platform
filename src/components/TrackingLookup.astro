@@ -1,0 +1,94 @@
+---
+import type { Locale } from '@/lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isZh = locale === 'zh';
+---
+
+<section id="tracking" class="py-20 border-b border-ink-800/60 scroll-mt-20 bg-ink-950/40" aria-labelledby="tracking-title">
+  <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+    <div class="text-center" data-reveal>
+      <span class="text-xs font-bold uppercase tracking-widest text-orange-500">
+        {isZh ? '实时服务进度' : 'Live Status Tracking'}
+      </span>
+      <h2 id="tracking-title" class="font-expanded mt-2 text-3xl font-extrabold text-ink-100 sm:text-4xl">
+        {isZh ? '动态进度跟踪' : 'Live Job & Crew Tracking'}
+      </h2>
+      <p class="mx-auto mt-3 max-w-xl text-base text-ink-300">
+        {isZh
+          ? '输入您的预约编号或直接打开手机短信专属链接，实时查看车队派单状态与师傅 GPS 到达位置。'
+          : 'Enter your booking number to check real-time dispatch progress, driver ETA, and live GPS route.'}
+      </p>
+    </div>
+
+    <!-- Lookup Card -->
+    <div class="mt-10 rounded-3xl border border-ink-700/60 bg-ink-900 p-6 sm:p-9 shadow-lg" data-reveal>
+      <form id="tracking-lookup-form" class="flex flex-col sm:flex-row gap-3">
+        <input
+          type="text"
+          id="track-token-input"
+          required
+          placeholder={isZh ? '请输入预约编号或追踪码 (例如 NZ-1234 或 Token)' : 'Booking number or tracking token'}
+          class="flex-1 rounded-xl border border-ink-700 bg-ink-950 px-4 py-3.5 text-sm text-ink-100 focus:border-orange-500 focus:outline-none placeholder:text-ink-500"
+        />
+        <button
+          type="submit"
+          class="rounded-xl bg-orange-500 hover:bg-orange-600 px-6 py-3.5 text-sm font-bold text-white shadow-md transition-colors whitespace-nowrap"
+        >
+          {isZh ? '查询进度 →' : 'Track Now →'}
+        </button>
+      </form>
+
+      <!-- Steps Visual Demo -->
+      <div class="mt-8 border-t border-ink-800 pt-6">
+        <span class="text-xs font-bold uppercase tracking-wider text-ink-400 block mb-4">
+          {isZh ? 'NEXUS 全程服务闭环' : 'NEXUS Full-Cycle Service Pipeline'}
+        </span>
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+          {
+            [
+              { num: '01', zh: '已提交', en: 'Requested' },
+              { num: '02', zh: '规则同意', en: 'Agreed' },
+              { num: '03', zh: '已确认', en: 'Confirmed' },
+              { num: '04', zh: '已排期', en: 'Scheduled' },
+              { num: '05', zh: '团队出发', en: 'En Route' },
+              { num: '06', zh: '服务进行中', en: 'In Progress' },
+              { num: '07', zh: '验收完成', en: 'Completed' },
+            ].map((step, idx) => (
+              <div class:list={[
+                'rounded-xl border p-2.5 text-center',
+                idx === 4
+                  ? 'border-orange-500/80 bg-orange-500/10 text-orange-400'
+                  : 'border-ink-800 bg-ink-950/60 text-ink-400',
+              ]}>
+                <span class="block text-[10px] font-black opacity-60">{step.num}</span>
+                <strong class="block text-xs font-bold mt-0.5">{isZh ? step.zh : step.en}</strong>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  (function () {
+    const form = document.getElementById('tracking-lookup-form');
+    const input = document.getElementById('track-token-input') as HTMLInputElement | null;
+
+    if (form && input) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = input.value.trim();
+        if (val) {
+          window.location.href = `/track/${encodeURIComponent(val)}/`;
+        }
+      });
+    }
+  })();
+</script>
