@@ -6,7 +6,7 @@ import SEO from '@/components/SEO.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import CanadianLeavesScroll from '@/components/CanadianLeavesScroll.astro';
-import { LOCALES, type Locale } from '@/lib/i18n';
+import { type Locale } from '@/lib/i18n';
 
 interface Props {
   title: string;
@@ -20,8 +20,6 @@ interface Props {
 
 const { title, description, path, locale, ogImage, extraSchema, noindex } = Astro.props;
 const htmlLang = locale === 'zh' ? 'zh-CN' : 'en-CA';
-const other: Locale = locale === 'zh' ? 'en' : 'zh';
-const otherHref = locale === 'zh' ? (path.replace('/zh', '') || '/') : `/zh${path === '/' ? '' : path}`;
 ---
 
 <!doctype html>

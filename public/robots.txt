@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /driver/
+Disallow: /api/
 
-Sitemap: https://masterzhang.ca/sitemap-index.xml
+Sitemap: https://nexusmoving.ca/sitemap-index.xml

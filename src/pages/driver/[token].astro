@@ -8,8 +8,6 @@
  */
 export const prerender = false;
 
-import type { GetStaticPaths } from 'astro';
-
 const driverToken = Astro.params.token as string;
 ---
 
@@ -61,7 +59,7 @@ const driverToken = Astro.params.token as string;
 <body>
   <div class="logo">NEXUS CARE</div>
 
-  <div class="card">
+  <div class="card" id="driver-card" data-token={driverToken}>
     <h1>📍 Driver Tracker</h1>
     <p class="subtitle">Open on your phone — tap Start to share your location.</p>
 
@@ -97,8 +95,8 @@ const driverToken = Astro.params.token as string;
     GPS updates every 15 seconds automatically.
   </p>
 
-  <script define:vars={{ driverToken }}>
-    const DRIVER_TOKEN = driverToken;
+  <script>
+    const DRIVER_TOKEN = (document.getElementById('driver-card') as HTMLElement | null)?.dataset.token || '';
     const UPDATE_INTERVAL = 15_000; // 15 seconds
 
     const dot        = document.getElementById('dot');
@@ -108,20 +106,23 @@ const driverToken = Astro.params.token as string;
     const btnStop    = document.getElementById('btn-stop');
     const errorMsg   = document.getElementById('error-msg');
     const pingCount  = document.getElementById('ping-count');
-    const jobStatusEl = document.getElementById('job-status');
+    const jobStatusEl = document.getElementById('job-status') as HTMLSelectElement | null;
     const completeBanner = document.getElementById('complete-banner');
 
-    let intervalId = null;
+    let intervalId: ReturnType<typeof setInterval> | null = null;
     let pings = 0;
 
-    function showError(msg) {
+    function showError(msg: string) {
+      if (!errorMsg) return;
       errorMsg.textContent = msg;
       errorMsg.style.display = 'block';
     }
-    function clearError() { errorMsg.style.display = 'none'; }
+    function clearError() {
+      if (errorMsg) errorMsg.style.display = 'none';
+    }
 
-    async function sendLocation(lat, lng) {
-      const status = jobStatusEl.value;
+    async function sendLocation(lat: number, lng: number) {
+      const status = jobStatusEl?.value || 'in_progress';
       try {
         const res = await fetch('/api/location/update', {
           method: 'POST',
@@ -135,12 +136,12 @@ const driverToken = Astro.params.token as string;
         }
         clearError();
         pings++;
-        pingCount.textContent = `${pings} update${pings === 1 ? '' : 's'} sent`;
+        if (pingCount) pingCount.textContent = `${pings} update${pings === 1 ? '' : 's'} sent`;
 
         // If job marked complete — stop tracking and show banner
         if (status === 'complete') {
           stopTracking();
-          completeBanner.style.display = 'block';
+          if (completeBanner) completeBanner.style.display = 'block';
         }
       } catch (err) {
         showError('Network error — check your connection');
@@ -151,7 +152,7 @@ const driverToken = Astro.params.token as string;
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           const { latitude: lat, longitude: lng, accuracy } = pos.coords;
-          coordsEl.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)} ± ${Math.round(accuracy)}m`;
+          if (coordsEl) coordsEl.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)} ± ${Math.round(accuracy)}m`;
           sendLocation(lat, lng);
         },
         (err) => showError(`GPS error: ${err.message}`),
@@ -164,31 +165,31 @@ const driverToken = Astro.params.token as string;
         showError('GPS not available on this device');
         return;
       }
-      dot.classList.add('active');
-      statusText.textContent = 'Tracking active';
-      btnStart.style.display = 'none';
-      btnStop.style.display = 'block';
+      dot?.classList.add('active');
+      if (statusText) statusText.textContent = 'Tracking active';
+      if (btnStart) btnStart.style.display = 'none';
+      if (btnStop) btnStop.style.display = 'block';
       getAndSend(); // immediate first ping
       intervalId = setInterval(getAndSend, UPDATE_INTERVAL);
     }
 
     function stopTracking() {
-      clearInterval(intervalId);
+      if (intervalId) clearInterval(intervalId);
       intervalId = null;
-      dot.classList.remove('active');
-      statusText.textContent = 'Tracking stopped';
-      btnStart.style.display = 'block';
-      btnStop.style.display = 'none';
+      dot?.classList.remove('active');
+      if (statusText) statusText.textContent = 'Tracking stopped';
+      if (btnStart) btnStart.style.display = 'block';
+      if (btnStop) btnStop.style.display = 'none';
     }
 
-    btnStart.addEventListener('click', startTracking);
-    btnStop.addEventListener('click', stopTracking);
+    btnStart?.addEventListener('click', startTracking);
+    btnStop?.addEventListener('click', stopTracking);
 
     // Auto-start if page reloaded after tracking was active (visibilitychange)
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && intervalId === null) {
         // Page came back into view — prompt to restart
-        statusText.textContent = 'Tap Start to resume';
+        if (statusText) statusText.textContent = 'Tap Start to resume';
       }
     });
   </script>

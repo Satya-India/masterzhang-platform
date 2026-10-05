@@ -1,12 +1,11 @@
 ---
-import { SITE, type Locale, getDict } from '@/lib/i18n';
+import { SITE, type Locale } from '@/lib/i18n';
 
 interface Props {
   locale: Locale;
 }
 
 const { locale } = Astro.props;
-const t = getDict(locale);
 const isZh = locale === 'zh';
 const year = new Date().getFullYear();
 const base = isZh ? '/zh' : '';

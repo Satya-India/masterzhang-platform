@@ -212,8 +212,6 @@ function scheduledDisplay(iso: string) {
 
   <script define:vars={{ trackToken: token, initialLat: job.lat, initialLng: job.lng, isZh, isComplete }}>
     const POLL_MS = 10_000;
-    const DEFAULT_LAT = 43.856;   // Markham, ON centre
-    const DEFAULT_LNG = -79.337;
     const STATUS_ICONS = {
       pending: '⏳', assigned: '⏳', en_route: '🚛',
       arrived: '📍', in_progress: '🔧', complete: '✅',

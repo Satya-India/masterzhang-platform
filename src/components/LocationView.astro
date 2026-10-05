@@ -61,7 +61,7 @@ const citySchema = {
       <nav class="text-xs text-ink-400" aria-label="Breadcrumb">
         <a href={isZh ? '/zh' : '/'} class="hover:text-copper-300">{isZh ? '首页' : 'Home'}</a>
         <span class="mx-2" aria-hidden="true">/</span>
-        <a href={(isZh ? '/zh' : '') + '/#areas'} class="hover:text-copper-300">{t.nav.areas}</a>
+        <a href={(isZh ? '/zh' : '') + '/#areas'} class="hover:text-copper-300">{isZh ? '服务区域' : 'Service Areas'}</a>
         <span class="mx-2" aria-hidden="true">/</span>
         <span class="text-ink-200">{cityName}</span>
       </nav>

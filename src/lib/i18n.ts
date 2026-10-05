@@ -343,7 +343,17 @@ export const en = {
   },
 } as const;
 
-export type Dict = typeof en;
+type DeepString<T> = T extends string
+  ? string
+  : T extends readonly (infer U)[]
+    ? readonly DeepString<U>[]
+    : T extends (infer U)[]
+      ? DeepString<U>[]
+      : T extends object
+        ? { [K in keyof T]: DeepString<T[K]> }
+        : T;
+
+export type Dict = DeepString<typeof en>;
 
 import { zh } from './dict.zh';
 

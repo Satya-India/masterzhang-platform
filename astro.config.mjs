@@ -48,8 +48,13 @@ export default defineConfig({
     },
   },
 
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: 'hover',
+  },
+
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [/** @type {any} */ (tailwindcss())],
     build: {
       cssMinify: 'lightningcss',
     },
