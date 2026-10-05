@@ -8,10 +8,11 @@
 export const prerender = false;
 
 import { DRIVERS } from '@/lib/jobs';
+import { getEnv } from '@/lib/cf-env';
 
 // Auth check
 const cookies = Astro.request.headers.get('Cookie') ?? '';
-const env = (Astro.locals as any).runtime?.env;
+const env = getEnv(Astro.locals);
 const adminPassword: string = env?.ADMIN_PASSWORD ?? '';
 
 function isAuthenticated(): boolean {

@@ -7,12 +7,13 @@
 export const prerender = false;
 
 import type { APIContext } from 'astro';
+import { getEnv } from '@/lib/cf-env';
 
 const COOKIE_NAME = 'mz_admin';
 const COOKIE_MAX_AGE = 60 * 60 * 10; // 10 hours
 
 export async function POST({ request, locals, redirect }: APIContext) {
-  const env = (locals as any).runtime?.env;
+  const env = getEnv(locals);
   const adminPassword: string = env?.ADMIN_PASSWORD ?? '';
 
   let password = '';

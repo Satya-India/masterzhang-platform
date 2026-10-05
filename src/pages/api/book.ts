@@ -2,11 +2,12 @@ export const prerender = false;
 
 import type { APIRoute } from 'astro';
 import { createJob } from '@/lib/jobs';
+import { getEnv } from '@/lib/cf-env';
 
 export const POST: APIRoute = async ({ request, locals }) => {
   try {
     const raw = await request.json();
-    const env = (locals as any)?.runtime?.env ?? {};
+    const env = getEnv(locals);
     const kv = env.JOBS;
 
     const customerName = String(raw.name || raw.customerName || 'Anonymous Client').trim();

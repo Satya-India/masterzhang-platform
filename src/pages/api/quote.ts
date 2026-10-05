@@ -3,6 +3,7 @@ export const prerender = false;
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { createJob } from '@/lib/jobs';
+import { getEnv } from '@/lib/cf-env';
 
 
 /* ------------------------------------------------------------------ */
@@ -138,8 +139,8 @@ const json = (body: unknown, status = 200) =>
   });
 
 export const POST: APIRoute = async ({ request, locals }) => {
-  // Cloudflare runtime env (works on Pages and via the dev platformProxy)
-  const env = (locals as any)?.runtime?.env ?? {};
+  // Cloudflare runtime env (works on Workers with Assets and platformProxy)
+  const env = getEnv(locals);
   const SITE_URL = env.PUBLIC_SITE_URL ?? 'https://nexuscare.ca';
 
   /* ---- Guards ---- */

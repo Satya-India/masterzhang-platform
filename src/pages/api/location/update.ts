@@ -10,6 +10,7 @@ export const prerender = false;
 
 import type { APIContext } from 'astro';
 import { getJobByDriverToken, updateJobLocation, type JobStatus } from '@/lib/jobs';
+import { getEnv } from '@/lib/cf-env';
 
 const VALID_STATUSES: JobStatus[] = ['assigned', 'en_route', 'arrived', 'in_progress', 'complete'];
 
@@ -29,7 +30,7 @@ function checkRate(key: string, maxPerMin = 10): boolean {
 }
 
 export async function POST({ request, locals }: APIContext) {
-  const env = (locals as any).runtime?.env;
+  const env = getEnv(locals);
   const kv = env?.JOBS;
   if (!kv) return new Response('Service unavailable', { status: 503 });
 

@@ -9,6 +9,7 @@ export const prerender = false;
 
 import type { APIContext } from 'astro';
 import { getJobByTrackToken, STATUS_LABELS } from '@/lib/jobs';
+import { getEnv } from '@/lib/cf-env';
 
 const CORS = {
   'Content-Type': 'application/json',
@@ -17,7 +18,7 @@ const CORS = {
 };
 
 export async function GET({ url, locals }: APIContext) {
-  const env = (locals as any).runtime?.env;
+  const env = getEnv(locals);
   const kv = env?.JOBS;
   if (!kv) return new Response('Service unavailable', { status: 503, headers: CORS });
 

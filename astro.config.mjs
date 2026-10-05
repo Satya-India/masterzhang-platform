@@ -24,8 +24,6 @@ export default defineConfig({
     // "compile" runs sharp at build time for prerendered pages (best LCP),
     // and passes through on-demand routes on the edge.
     imageService: 'compile',
-    // Exposes Cloudflare bindings/env in `astro dev` via `locals.runtime`.
-    platformProxy: { enabled: true },
   }),
 
   integrations: [

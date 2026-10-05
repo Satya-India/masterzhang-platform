@@ -9,9 +9,10 @@
 export const prerender = false;
 
 import { getJobByTrackToken, STATUS_LABELS } from '@/lib/jobs';
+import { getEnv } from '@/lib/cf-env';
 
 const { token } = Astro.params;
-const env = (Astro.locals as any).runtime?.env;
+const env = getEnv(Astro.locals);
 const kv = env?.JOBS;
 
 // Server-side job load

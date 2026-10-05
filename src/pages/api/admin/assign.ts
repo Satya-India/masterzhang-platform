@@ -10,6 +10,7 @@ export const prerender = false;
 
 import type { APIContext } from 'astro';
 import { getJobByTrackToken, assignDriver, DRIVERS } from '@/lib/jobs';
+import { getEnv } from '@/lib/cf-env';
 
 const COOKIE_NAME = 'mz_admin';
 
@@ -26,7 +27,7 @@ function isAuthenticated(request: Request, adminPassword: string): boolean {
 }
 
 export async function POST({ request, locals }: APIContext) {
-  const env = (locals as any).runtime?.env;
+  const env = getEnv(locals);
   const kv = env?.JOBS;
   const adminPassword: string = env?.ADMIN_PASSWORD ?? '';
 

@@ -8,11 +8,17 @@
 name = "masterzhang-platform"
 compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
-pages_build_output_dir = "./dist"
+
+workers_dev = true
+
+routes = [
+  { pattern = "nexusmoving.ca/*", zone_name = "nexusmoving.ca" },
+  { pattern = "www.nexusmoving.ca/*", zone_name = "nexusmoving.ca" },
+]
 
 # Non-secret environment variables (available at build AND runtime).
 [vars]
-PUBLIC_SITE_URL = "https://nexuscare.ca"
+PUBLIC_SITE_URL = "https://nexusmoving.ca"
 PUBLIC_BUSINESS_PHONE = "+14168463253"
 PUBLIC_SERVICE_REGION = "Markham & York Region, ON"
 # Google Maps key not needed — using free Leaflet + OpenStreetMap instead
@@ -26,6 +32,11 @@ PUBLIC_SERVICE_REGION = "Markham & York Region, ON"
 # Job tracking data: driver location, status, tokens
 binding = "JOBS"
 id = "e5a240357fc6406e8e31678b442cf0a9"
+
+[[kv_namespaces]]
+# Astro session data
+binding = "SESSION"
+id = "af85e711c9724b71a4f8f1bafef9a332"
 
 # ---------------------------------------------------------------------------
 # SECRETS — do NOT put these in this file. Set them via:
