@@ -271,7 +271,11 @@ const isZh = locale === 'zh';
       </div>
 
       <!-- RIGHT COLUMN: Sticky Estimate Summary (lg:col-span-5) -->
-      <aside class="lg:col-span-5 sticky top-20 rounded-3xl border border-ink-700/60 bg-ink-900 overflow-hidden shadow-xl" aria-live="polite">
+      <aside
+        class="lg:col-span-5 sticky top-20 rounded-3xl border border-ink-700/60 bg-ink-900 overflow-hidden shadow-xl"
+        style="transform: translate3d(0, 0, 0); -webkit-transform: translate3d(0, 0, 0); backface-visibility: hidden; -webkit-backface-visibility: hidden;"
+        aria-live="polite"
+      >
         <!-- Summary Header -->
         <div class="bg-gradient-to-r from-[#064532] to-[#0a5840] p-6 text-white border-b border-[#0a5840]">
           <span class="text-[11px] font-black uppercase tracking-widest text-[#f4c360] block">

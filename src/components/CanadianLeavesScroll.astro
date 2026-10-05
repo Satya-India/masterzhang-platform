@@ -16,7 +16,8 @@
 
 <canvas
   id="canadian-leaves-canvas"
-  class="pointer-events-none fixed inset-0 z-30 h-full w-full opacity-90"
+  class="pointer-events-none fixed inset-0 z-30 h-full w-full"
+  style="transform: translate3d(0, 0, 0); -webkit-transform: translate3d(0, 0, 0); backface-visibility: hidden; -webkit-backface-visibility: hidden; will-change: transform;"
   aria-hidden="true"
 ></canvas>
 
@@ -274,29 +275,34 @@
       }
     }
 
+    let scrollTicking = false;
     function onScroll() {
       const currentScrollY = window.scrollY;
       scrollVelocity = currentScrollY - lastScrollY;
       lastScrollY = currentScrollY;
 
-      // Spawn 1 to 3 leaves/petals per scroll tick
-      if (Math.abs(scrollVelocity) > 2) {
-        const count = Math.min(Math.floor(Math.abs(scrollVelocity) / 8) + 1, 3);
-        for (let i = 0; i < count; i++) {
-          spawnLeaf(scrollVelocity);
-        }
-      }
+      if (!scrollTicking) {
+        requestAnimationFrame(() => {
+          if (Math.abs(scrollVelocity) > 2) {
+            const count = Math.min(Math.floor(Math.abs(scrollVelocity) / 10) + 1, 2);
+            for (let i = 0; i < count; i++) {
+              spawnLeaf(scrollVelocity);
+            }
+          }
 
-      // Start loop if not active
-      if (!animId) {
-        animId = requestAnimationFrame(update);
+          if (!animId) {
+            animId = requestAnimationFrame(update);
+          }
+          scrollTicking = false;
+        });
+        scrollTicking = true;
       }
 
       // Smooth deceleration
       clearTimeout(scrollTimer);
       scrollTimer = setTimeout(() => {
         scrollVelocity = 0;
-      }, 120);
+      }, 100);
     }
 
     window.addEventListener('scroll', onScroll, { passive: true });
