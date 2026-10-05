@@ -17,7 +17,7 @@ interface Props {
 
 const { title, description, path, locale, ogImage, extraSchema = [], noindex = false } = Astro.props;
 
-const site = Astro.site ?? new URL('https://masterzhang.ca');
+const site = Astro.site ?? new URL('https://nexusmoving.ca');
 const canonical = new URL(path, site).href;
 const ogImageAbs = new URL(ogImage ?? '/og-default.png', site).href;
 const htmlLang = locale === 'zh' ? 'zh-CN' : 'en-CA';

@@ -10,7 +10,7 @@ export default defineConfig({
    * Production origin — drives canonical URLs, OpenGraph, sitemap and JSON-LD.
    * Change this to your custom domain when it is provisioned.
    */
-  site: 'https://masterzhang.ca',
+  site: 'https://nexusmoving.ca',
 
   /**
    * Static-first (SSG) architecture: every page is prerendered at build time
