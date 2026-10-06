@@ -12,8 +12,8 @@ compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
 routes = [
-  { pattern = "nexusmoving.ca/*", zone_name = "nexusmoving.ca" },
-  { pattern = "www.nexusmoving.ca/*", zone_name = "nexusmoving.ca" },
+  { pattern = "nexusmoving.ca", custom_domain = true },
+  { pattern = "www.nexusmoving.ca", custom_domain = true },
 ]
 
 # Non-secret environment variables (available at build AND runtime).
