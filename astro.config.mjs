@@ -28,6 +28,7 @@ export default defineConfig({
 
   integrations: [
     sitemap({
+      filter: (page) => !page.includes('/admin') && !page.includes('/driver') && !page.includes('/track'),
       i18n: {
         defaultLocale: 'en',
         locales: { en: 'en-CA', zh: 'zh-CN' },

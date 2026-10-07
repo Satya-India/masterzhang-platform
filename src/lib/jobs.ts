@@ -76,6 +76,8 @@ export async function createJob(kv: KVNamespace, data: Omit<JobRecord, 'trackTok
 
   // Store the job
   await kv.put(`job:${job.trackToken}`, JSON.stringify(job), { expirationTtl: JOB_TTL_SECONDS });
+  // Store reverse lookup: driverToken → trackToken
+  await kv.put(`driver:${job.driverToken}`, job.trackToken, { expirationTtl: JOB_TTL_SECONDS });
 
   // Update the index (best-effort — read-modify-write)
   const indexRaw = await kv.get(INDEX_KEY);

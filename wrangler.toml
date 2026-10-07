@@ -40,9 +40,9 @@ id = "af85e711c9724b71a4f8f1bafef9a332"
 
 # ---------------------------------------------------------------------------
 # SECRETS — do NOT put these in this file. Set them via:
-#   npx wrangler pages secret put QUOTE_WEBHOOK_URL      (Slack/Discord/Make.com)
-#   npx wrangler pages secret put RESEND_API_KEY         (transactional email)
-#   npx wrangler pages secret put QUOTE_DESTINATION_EMAIL
-#   npx wrangler pages secret put ADMIN_PASSWORD         (dispatcher panel login)
-# They are read at runtime from `locals.runtime.env` inside API routes.
+#   npx wrangler secret put QUOTE_WEBHOOK_URL      (Slack/Discord/Make.com)
+#   npx wrangler secret put RESEND_API_KEY         (transactional email)
+#   npx wrangler secret put QUOTE_DESTINATION_EMAIL
+#   npx wrangler secret put ADMIN_PASSWORD         (dispatcher panel login)
+# They are read at runtime via `getEnv(locals)` / `cloudflare:workers`.
 # ---------------------------------------------------------------------------
