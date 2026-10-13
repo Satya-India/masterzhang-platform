@@ -1,0 +1,533 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { type Locale } from '@/lib/i18n';
+
+interface Props {
+  id: '001' | '002';
+  locale: Locale;
+}
+
+const { id, locale } = Astro.props;
+const isZh = locale === 'zh';
+const base = isZh ? '/zh' : '';
+
+const teamName = isZh
+  ? id === '001'
+    ? '张师傅团队'
+    : '李师傅团队'
+  : id === '001'
+    ? 'Zhang Team'
+    : 'Li Team';
+
+const profileData = {
+  '001': {
+    zh: [
+      ['从业时间', '2018 年开始从事搬家搬运，约 8 年经验'],
+      ['团队经营', '2022 年组建固定团队；负责人张师傅'],
+      ['人员分工', '张师傅负责驾驶及现场协调，陈师傅负责打包保护及搬运；按需求增配人员'],
+      ['车辆配置', '1 部箱式货车；工具含推车、搬运毯及固定带'],
+      ['服务区域', '密西沙加、怡陶碧谷及多伦多西区；跨区需确认路程'],
+      ['服务语言', '普通话、基础英语'],
+      ['经营方式', '自备车辆与人员，按确认的小时报价执行；服务前核对范围，完成后确认用时'],
+      ['主要项目', '家庭搬家、家具搬运、搬后清洁协调及普通杂物清运'],
+    ],
+    en: [
+      ['Industry experience', 'Moving since 2018, approximately 8 years'],
+      ['Team business', 'Established in 2022; led by Mr. Zhang'],
+      ['Crew roles', 'Mr. Zhang drives and coordinates; Mr. Chen packs, protects and moves items. Additional crew by agreement.'],
+      ['Vehicle & equipment', 'One box truck, dollies, moving blankets and tie-downs'],
+      ['Service area', 'Mississauga, Etobicoke and west Toronto; confirm travel for other areas'],
+      ['Languages', 'Mandarin and basic English'],
+      ['Operating model', 'Own vehicle and crew, agreed hourly pricing, scope confirmed before service and time reviewed at completion'],
+      ['Main services', 'Home moves, furniture moving, cleaning coordination and ordinary junk removal'],
+    ],
+  },
+  '002': {
+    zh: [
+      ['从业时间', '2020 年开始从事家居服务，约 6 年经验'],
+      ['团队经营', '2023 年组建团队；负责人李师傅'],
+      ['人员分工', '李师傅负责驾驶与客户沟通，王师傅负责搬运与庭院作业；项目按人员技能安排'],
+      ['车辆配置', '1 部皮卡配拖斗；装载空间与适用项目预约前确认'],
+      ['服务区域', '万锦、列治文山及士嘉堡；不设独家区域'],
+      ['服务语言', '普通话、粤语、英语'],
+      ['经营方式', '自备车辆、工具及人员；承接单次或季节服务，档期与费用逐单确认'],
+      ['主要项目', '小型搬运、杂物清运、庭院整理及冬季铲雪'],
+    ],
+    en: [
+      ['Industry experience', 'Home services since 2020, approximately 6 years'],
+      ['Team business', 'Established in 2023; led by Mr. Li'],
+      ['Crew roles', 'Mr. Li drives and handles client communication; Mr. Wang handles moving and yard work. Assignments depend on skills.'],
+      ['Vehicle & equipment', 'One pickup and trailer; confirm load space and suitability before booking'],
+      ['Service area', 'Markham, Richmond Hill and Scarborough; no exclusive territory'],
+      ['Languages', 'Mandarin, Cantonese and English'],
+      ['Operating model', 'Own vehicles, tools and crew; one-time or seasonal services with schedule and price confirmed for each request'],
+      ['Main services', 'Small moves, junk removal, yard tidying and snow clearing'],
+    ],
+  },
+} as const;
+
+const serviceCards = [
+  {
+    service: 'move',
+    image: '/services/move.jpg',
+    title: isZh ? '搬家搬运' : 'Moving & loading',
+    detail: isZh ? '家具打包、保护、装车与运输' : 'Packing, protection, loading & delivery',
+  },
+  {
+    service: 'clean',
+    image: '/services/clean.jpg',
+    title: isZh ? '房间清洁' : 'Room cleaning',
+    detail: isZh ? '搬后清洁与空间交接' : 'Move-out cleaning and handover',
+  },
+  {
+    service: 'junk',
+    image: '/services/junk.jpg',
+    title: isZh ? '杂物清运' : 'Junk removal',
+    detail: isZh ? '旧家具、生活杂物与装车' : 'Unwanted furniture and clutter',
+  },
+];
+
+const rows = profileData[id][locale];
+const shareUrl = `https://nexusmoving.ca${base}/team/${id}`;
+const estimateUrl = `${base}/?team=${id}#addons`;
+---
+
+<BaseLayout
+  title={`NEXUS ${id} | ${teamName} | NEXUS Moving & Home Services`}
+  description={
+    isZh
+      ? `NEXUS ${id} ${teamName} 团队专属主页`
+      : `NEXUS ${id} ${teamName} dedicated team page`
+  }
+  path={`${base}/team/${id}`}
+  {locale}
+>
+  <!-- Team Hero Banner -->
+  <section class="relative overflow-hidden pt-24 pb-14 min-h-[420px] flex items-center bg-[#053626] text-white border-b border-[#dde9e2]">
+    <div class="absolute inset-0 pointer-events-none">
+      <img
+        src="/nexus-team-hero.webp"
+        alt={teamName}
+        class="w-full h-full object-cover object-[64%_center] sm:object-center opacity-55"
+      />
+      <div
+        class="absolute inset-0"
+        style="background: linear-gradient(90deg, rgba(2, 39, 28, 0.90) 0%, rgba(2, 39, 28, 0.65) 45%, rgba(0, 0, 0, 0.15) 75%);"
+      ></div>
+    </div>
+
+    <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
+      <span class="text-sm font-bold text-[#ffb885] block">
+        {isZh ? '团队专属主页' : 'Dedicated team page'}
+      </span>
+      <h1 class="mt-3 text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-tight">
+        NEXUS {id} {isZh ? '服务团队' : 'Team'}
+      </h1>
+      <p class="mt-2 text-xl sm:text-2xl font-bold text-white">
+        {teamName} <span class="text-[#f47614]">｜</span> Toronto · GTA
+      </p>
+
+      <div class="mt-6 flex flex-wrap gap-2.5">
+        <span class="rounded-full border border-[#b7d1c4] bg-[#093d30]/75 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-white">
+          {id === '001'
+            ? isZh
+              ? '箱式货车配置'
+              : 'Box truck equipped'
+            : isZh
+              ? '皮卡与拖斗配置'
+              : 'Pickup & trailer equipped'}
+        </span>
+        <span class="rounded-full border border-[#b7d1c4] bg-[#093d30]/75 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-white">
+          {isZh ? '固定带队与人员' : 'Dedicated lead & crew'}
+        </span>
+        <span class="rounded-full border border-[#b7d1c4] bg-[#093d30]/75 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-white">
+          {id === '001'
+            ? isZh
+              ? '普通话 · 英语'
+              : 'Mandarin · English'
+            : isZh
+              ? '普通话 · 粤语 · 英语'
+              : 'Mandarin · Cantonese · English'}
+        </span>
+      </div>
+
+      <div class="mt-6 flex flex-wrap gap-3">
+        <a
+          href="#team-booking"
+          class="rounded-lg bg-[#f47614] hover:bg-[#dc6509] px-5 py-3 text-sm sm:text-base font-extrabold text-white transition-colors"
+        >
+          {isZh ? '预约本团队' : 'Request this team'}
+        </a>
+        <a
+          href={estimateUrl}
+          class="rounded-lg bg-white hover:bg-emerald-50 px-5 py-3 text-sm sm:text-base font-extrabold text-[#07533b] transition-colors"
+        >
+          {isZh ? '在线预估' : 'Online estimate'}
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 pb-16">
+    <div class="grid gap-6 lg:grid-cols-12 items-start">
+      <!-- Left Column (8 cols) -->
+      <div class="lg:col-span-8 space-y-6">
+        <!-- 1. Team Profile & Business -->
+        <section class="rounded-2xl border border-ink-800 bg-ink-900 p-6 sm:p-7 shadow-[0_14px_34px_rgba(8,62,48,0.08)]">
+          <h2 class="text-xl sm:text-2xl font-extrabold text-ink-100 border-l-4 border-[#0d6a4e] pl-3 mb-4">
+            {isZh ? '团队介绍与经营资料' : 'Team profile & business'}
+          </h2>
+
+          <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {rows.map(([label, val]) => (
+              <div class="rounded-xl border border-ink-800 bg-ink-950 p-4 flex flex-col gap-2">
+                <strong class="text-xs font-extrabold uppercase tracking-wider text-[#f47614]">
+                  {label}
+                </strong>
+                <span class="text-sm text-ink-200 leading-relaxed">{val}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <!-- 2. Team Services -->
+        <section class="rounded-2xl border border-ink-800 bg-ink-900 p-6 sm:p-7 shadow-[0_14px_34px_rgba(8,62,48,0.08)]">
+          <h2 class="text-xl sm:text-2xl font-extrabold text-ink-100 border-l-4 border-[#0d6a4e] pl-3 mb-2">
+            {isZh ? '团队服务' : 'Team services'}
+          </h2>
+          <p class="text-sm text-ink-300">
+            {isZh
+              ? '以下为 NEXUS 服务项目；可点击项目直接进入在线预估与预约。'
+              : 'Explore NEXUS services below and click any item to start an online estimate.'}
+          </p>
+          <p class="mt-3 mb-4 text-sm sm:text-base font-extrabold text-ink-200">
+            {isZh
+              ? '家具打包 · 贵重物品防护 · 装车卸车'
+              : 'Furniture packing · protection for declared valuables · loading and unloading'}
+          </p>
+
+          <div class="grid gap-3 sm:grid-cols-3">
+            {serviceCards.map((sc) => (
+              <a
+                href={`${base}/?team=${id}&service=${sc.service}#addons`}
+                class="group rounded-xl border border-ink-800 bg-ink-950 overflow-hidden hover:border-[#f47614] transition-all"
+              >
+                <img
+                  src={sc.image}
+                  alt={sc.title}
+                  class="w-full h-32 object-cover group-hover:scale-105 transition-transform duration-300"
+                  loading="lazy"
+                />
+                <div class="p-3.5">
+                  <strong class="text-sm font-bold text-ink-100 group-hover:text-[#f47614] block">
+                    {sc.title}
+                  </strong>
+                  <p class="mt-1 text-xs text-ink-400 leading-relaxed">{sc.detail}</p>
+                </div>
+              </a>
+            ))}
+          </div>
+
+          <div class="mt-4 flex flex-wrap gap-2">
+            <span class="rounded-full border border-[#b8dfd0] bg-[#e7f5ef] px-3.5 py-1.5 text-xs font-bold text-[#176b52]">
+              {isZh ? '庭院四季清洁管理' : 'Four-season yard care'}
+            </span>
+            <span class="rounded-full border border-[#b8dfd0] bg-[#e7f5ef] px-3.5 py-1.5 text-xs font-bold text-[#176b52]">
+              {isZh ? '冬天铲雪' : 'Winter snow clearing'}
+            </span>
+          </div>
+        </section>
+
+        <!-- 3. Client Reviews -->
+        <section class="rounded-2xl border border-ink-800 bg-ink-900 p-6 sm:p-7 shadow-[0_14px_34px_rgba(8,62,48,0.08)]">
+          <h2 class="text-xl sm:text-2xl font-extrabold text-ink-100 border-l-4 border-[#0d6a4e] pl-3 mb-4">
+            {isZh ? '客户评价' : 'Client reviews'}
+          </h2>
+          <div class="rounded-xl border border-ink-800 bg-ink-950 p-5 flex items-center gap-4">
+            <span class="text-4xl text-ink-400" aria-hidden="true">◌</span>
+            <p class="text-sm text-ink-300 leading-relaxed">
+              {isZh
+                ? '服务完成后，客户授权的评价将在此展示。'
+                : 'Client reviews appear here after service completion.'}
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Interactive Booking Calendar Sidebar (4 cols) -->
+      <aside
+        id="team-booking"
+        class="lg:col-span-4 rounded-2xl border border-ink-800 bg-ink-900 p-6 shadow-[0_14px_34px_rgba(8,62,48,0.08)] scroll-mt-24"
+        data-team-id={id}
+        data-base-url={base}
+      >
+        <h2 class="text-xl font-extrabold text-ink-100 border-l-4 border-[#0d6a4e] pl-3 mb-2">
+          {isZh ? '预约本团队' : 'Request this team'}
+        </h2>
+        <p class="text-xs sm:text-sm text-ink-300 mb-4">
+          {isZh ? '选择希望的服务日期（多伦多时间）' : 'Choose a preferred service date (Toronto time)'}
+        </p>
+
+        <!-- Calendar Container -->
+        <div class="rounded-xl border border-ink-800 bg-ink-950 p-3.5">
+          <div class="flex items-center justify-between mb-3">
+            <button
+              type="button"
+              id="cal-prev-btn"
+              aria-label={isZh ? '上个月' : 'Previous month'}
+              class="size-8 rounded-lg border border-ink-700 bg-ink-900 hover:border-[#f47614] text-ink-100 text-xl font-bold disabled:opacity-35 disabled:cursor-not-allowed"
+            >
+              ‹
+            </button>
+            <strong id="cal-month-label" class="text-sm font-bold text-ink-100"></strong>
+            <button
+              type="button"
+              id="cal-next-btn"
+              aria-label={isZh ? '下个月' : 'Next month'}
+              class="size-8 rounded-lg border border-ink-700 bg-ink-900 hover:border-[#f47614] text-ink-100 text-xl font-bold"
+            >
+              ›
+            </button>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold text-ink-400 mb-1">
+            {(isZh ? ['一', '二', '三', '四', '五', '六', '日'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']).map((w) => (
+              <span class="py-1">{w}</span>
+            ))}
+          </div>
+
+          <div id="cal-days-grid" class="grid grid-cols-7 gap-1 text-center"></div>
+        </div>
+
+        <label class="mt-4 block text-xs sm:text-sm font-bold text-ink-200">
+          {isZh ? '希望开始时间' : 'Preferred start time'}
+          <input
+            type="time"
+            id="team-start-time"
+            value="09:00"
+            class="mt-1.5 w-full rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2.5 text-sm text-ink-100 focus:border-[#f47614] focus:outline-none"
+          />
+        </label>
+
+        <p id="team-date-note" class="mt-3 text-xs font-semibold text-ink-200">
+          {isZh ? '请选择日期；我们会与您确认档期。' : 'Choose a date; availability requires confirmation.'}
+        </p>
+
+        <button
+          type="button"
+          id="team-book-continue"
+          disabled
+          class="mt-4 w-full rounded-xl bg-[#f47614] hover:bg-[#dc6509] text-white font-extrabold py-3 px-4 text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          {isZh ? '继续填写预约资料' : 'Continue request'}
+        </button>
+
+        <a
+          href={estimateUrl}
+          class="mt-3 block text-center text-xs sm:text-sm font-bold text-ink-200 hover:text-[#f47614] transition-colors"
+        >
+          {isZh ? '先做在线预估' : 'Start with an estimate'}
+        </a>
+      </aside>
+    </div>
+
+    <!-- Bottom Share Row & Printable QR Poster -->
+    <div class="mt-6 grid gap-6 lg:grid-cols-12 items-start">
+      <section class="lg:col-span-8 rounded-2xl border border-ink-800 bg-ink-900 p-6 sm:p-7 shadow-[0_14px_34px_rgba(8,62,48,0.08)]">
+        <h2 class="text-xl font-extrabold text-ink-100 border-l-4 border-[#0d6a4e] pl-3 mb-2.5">
+          {isZh ? '分享本团队专属入口' : "Share this team's link"}
+        </h2>
+        <p class="text-sm text-ink-300 leading-relaxed">
+          {isZh
+            ? '客户扫描本团队二维码或打开专属链接后提交预约，订单将记录本团队为推广来源。'
+            : 'Bookings from this QR or dedicated link record this team as the referral source.'}
+        </p>
+
+        <div class="mt-4 flex flex-col sm:flex-row gap-2.5">
+          <code
+            id="team-share-url"
+            class="flex-1 rounded-xl border border-ink-800 bg-ink-950 px-4 py-3 text-xs sm:text-sm font-bold text-ink-100 break-all"
+          >
+            {shareUrl}
+          </code>
+          <button
+            type="button"
+            id="copy-team-link-btn"
+            class="rounded-xl bg-[#064b36] hover:bg-[#086347] px-5 py-3 text-xs sm:text-sm font-bold text-white transition-colors shrink-0 cursor-pointer"
+          >
+            {isZh ? '复制链接' : 'Copy link'}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onclick="window.print()"
+          class="mt-3 rounded-xl border-2 border-ink-700 bg-ink-950 hover:border-[#f47614] px-5 py-2.5 text-xs sm:text-sm font-bold text-ink-100 transition-colors cursor-pointer"
+        >
+          {isZh ? '打印推广海报' : 'Print promotion poster'}
+        </button>
+      </section>
+
+      <!-- Printable QR Code Poster -->
+      <div class="lg:col-span-4 rounded-2xl border-4 border-[#f47614] bg-[#063d2d] p-6 text-center text-white flex flex-col items-center shadow-xl">
+        <strong class="text-xl font-black tracking-widest">NEXUS MOVING</strong>
+        <span class="text-xs text-emerald-200 mt-1">
+          {isZh ? '搬家 · 清运 · 清洁 · 庭院 · 铲雪' : 'Moving · Removal · Cleaning · Yard · Snow'}
+        </span>
+        <h3 class="mt-4 text-lg font-extrabold text-white">
+          NEXUS {id}｜{teamName}
+        </h3>
+        <p class="mt-1 mb-4 text-xs text-emerald-100">
+          {isZh ? '扫描二维码查看服务与在线预估' : 'Scan for services and an estimate'}
+        </p>
+        <img
+          src={`/qr/team-${id}.svg`}
+          alt={isZh ? '团队专属页二维码' : 'Team page QR code'}
+          class="size-36 rounded-xl bg-white p-2"
+        />
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  (function () {
+    const isZh = document.documentElement.lang?.startsWith('zh');
+    const bookingBox = document.getElementById('team-booking');
+    if (!bookingBox) return;
+
+    const teamId = bookingBox.dataset.teamId || '001';
+    const baseUrl = bookingBox.dataset.baseUrl || '';
+
+    // Toronto date helper
+    function getTorontoToday(): string {
+      const parts = Object.fromEntries(
+        new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/Toronto',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        })
+          .formatToParts(new Date())
+          .filter((p) => p.type !== 'literal')
+          .map((p) => [p.type, p.value])
+      );
+      return `${parts.year}-${parts.month}-${parts.day}`;
+    }
+
+    const today = getTorontoToday();
+    let currentMonth = today.slice(0, 7);
+    let selectedDate = '';
+    const timeInput = document.getElementById('team-start-time') as HTMLInputElement | null;
+    const prevBtn = document.getElementById('cal-prev-btn') as HTMLButtonElement | null;
+    const nextBtn = document.getElementById('cal-next-btn') as HTMLButtonElement | null;
+    const monthLabel = document.getElementById('cal-month-label');
+    const daysGrid = document.getElementById('cal-days-grid');
+    const dateNote = document.getElementById('team-date-note');
+    const continueBtn = document.getElementById('team-book-continue') as HTMLButtonElement | null;
+
+    function renderCalendar() {
+      if (!daysGrid || !monthLabel) return;
+      const [year, month] = currentMonth.split('-').map(Number);
+      const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+      const firstDayOffset = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
+
+      monthLabel.textContent = new Intl.DateTimeFormat(isZh ? 'zh-CN' : 'en-CA', {
+        timeZone: 'UTC',
+        year: 'numeric',
+        month: 'long',
+      }).format(new Date(Date.UTC(year, month - 1, 1)));
+
+      if (prevBtn) prevBtn.disabled = currentMonth <= today.slice(0, 7);
+
+      let html = '';
+      for (let i = 0; i < firstDayOffset; i++) {
+        html += `<span></span>`;
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${currentMonth}-${String(d).padStart(2, '0')}`;
+        const isPast = dateStr < today;
+        const isSelected = dateStr === selectedDate;
+        html += `<button type="button" data-cal-date="${dateStr}" ${isPast ? 'disabled' : ''} class="h-9 rounded-full text-xs font-bold transition-colors ${
+          isSelected
+            ? 'bg-emerald-600 text-white'
+            : isPast
+              ? 'text-ink-600 cursor-not-allowed'
+              : 'text-ink-200 hover:bg-ink-800'
+        }">${d}</button>`;
+      }
+      daysGrid.innerHTML = html;
+
+      daysGrid.querySelectorAll('[data-cal-date]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedDate = (btn as HTMLElement).dataset.calDate || '';
+          renderCalendar();
+          updateNote();
+        });
+      });
+    }
+
+    function updateNote() {
+      const timeVal = timeInput?.value || '09:00';
+      if (dateNote) {
+        dateNote.textContent = selectedDate
+          ? `${isZh ? '已选' : 'Selected'}：${selectedDate} ${timeVal} · Toronto`
+          : isZh
+            ? '请选择日期；我们会与您确认档期。'
+            : 'Choose a date; availability requires confirmation.';
+      }
+      if (continueBtn) {
+        continueBtn.disabled = !selectedDate || !timeVal;
+      }
+    }
+
+    if (prevBtn) {
+      prevBtn.addEventListener('click', () => {
+        const [y, m] = currentMonth.split('-').map(Number);
+        currentMonth = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
+        renderCalendar();
+      });
+    }
+
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        const [y, m] = currentMonth.split('-').map(Number);
+        currentMonth = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
+        renderCalendar();
+      });
+    }
+
+    if (timeInput) {
+      timeInput.addEventListener('change', updateNote);
+    }
+
+    if (continueBtn) {
+      continueBtn.addEventListener('click', () => {
+        const timeVal = timeInput?.value || '09:00';
+        if (selectedDate) {
+          window.location.href = `${baseUrl}/?team=${teamId}&service=move&when=${encodeURIComponent(`${selectedDate}T${timeVal}`)}#booking`;
+        }
+      });
+    }
+
+    renderCalendar();
+
+    // Copy link button
+    const copyBtn = document.getElementById('copy-team-link-btn');
+    const shareCode = document.getElementById('team-share-url');
+    if (copyBtn && shareCode) {
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(shareCode.textContent?.trim() || '');
+          copyBtn.textContent = isZh ? '已复制' : 'Copied';
+          setTimeout(() => {
+            copyBtn.textContent = isZh ? '复制链接' : 'Copy link';
+          }, 2500);
+        } catch (err) {
+          console.error(err);
+        }
+      });
+    }
+  })();
+</script>

@@ -1,252 +1,2088 @@
 ---
 /**
- * /admin/dispatch
- * ---------------
- * Dispatcher dashboard — assign drivers to jobs, copy driver/tracking URLs.
- * Auth-gated: redirects to login if no valid admin cookie.
+ * /admin/dispatch — NEXUS · 张师傅双语 (中文 / English) 智能调度与管理中心
+ * Features:
+ * 1. Instant 中文 / EN Language Toggle (persisted in localStorage)
+ * 2. Smart Order Dashboard & 7-Stage 1-Click Pipeline
+ * 3. Employee & Crew Access Management (Admin / Dispatcher / Driver)
+ * 4. Telegram Bot Real-Time Notifications & Interactive Webhook Controls
  */
 export const prerender = false;
 
-import { DRIVERS } from '@/lib/jobs';
+import {
+  listJobs,
+  getTrackingStageIndex,
+  STAGE_DEFINITIONS,
+  type JobRecord,
+} from '@/lib/jobs';
+import {
+  getAdminSession,
+  listEmployees,
+  getTelegramConfig,
+} from '@/lib/admin';
 import { getEnv } from '@/lib/cf-env';
+import '@/styles/global.css';
 
-// Auth check
-const cookies = Astro.request.headers.get('Cookie') ?? '';
 const env = getEnv(Astro.locals);
-const adminPassword: string = env?.ADMIN_PASSWORD ?? '';
+const session = getAdminSession(Astro.cookies, Astro.request, env);
 
-function isAuthenticated(): boolean {
-  const match = cookies.match(/mz_admin=([^;]+)/);
-  if (!match) return false;
-  try {
-    const decoded = atob(match[1]);
-    return decoded.includes(`:${adminPassword.slice(0, 8)}`);
-  } catch { return false; }
+if (!session) {
+  return Astro.redirect('/admin/login');
 }
 
-if (!isAuthenticated()) {
-  return Astro.redirect('/admin/login', 302);
+const kv = env?.JOBS;
+let allJobs: JobRecord[] = kv ? await listJobs(kv) : [];
+const employees = await listEmployees(kv);
+const tgConfig = await getTelegramConfig(kv, env);
+
+// If logged in as a specific team driver, filter jobs to their team
+if (session.role === 'driver' && session.teamId && session.teamId !== 'all') {
+  const tag = session.teamId.toLowerCase();
+  allJobs = allJobs.filter(
+    (j) =>
+      (j.assignedTeamId && j.assignedTeamId.toLowerCase() === tag) ||
+      (j.driverName && j.driverName.toLowerCase().includes(tag)) ||
+      (j.notes && j.notes.toLowerCase().includes(tag))
+  );
 }
 
-const driversJson = JSON.stringify(DRIVERS);
+// KPI Calculations
+const totalCount = allJobs.length;
+const pendingCount = allJobs.filter((j) => getTrackingStageIndex(j) <= 2).length;
+const activeCount = allJobs.filter((j) => {
+  const st = getTrackingStageIndex(j);
+  return st >= 3 && st <= 5;
+}).length;
+const completedCount = allJobs.filter((j) => getTrackingStageIndex(j) === 6).length;
+const totalRevenue = allJobs.reduce((sum, j) => sum + (typeof j.estimate === 'number' ? j.estimate : 0), 0);
+
+const origin = Astro.url.origin;
+
+const ROLE_LABELS: Record<string, { zh: string; en: string; badge: string }> = {
+  admin:      { zh: '👑 总管理员',    en: '👑 Boss Admin',   badge: 'bg-orange-500/20 text-orange-300 border-orange-500/40' },
+  dispatcher: { zh: '🎧 调度主管',    en: '🎧 Dispatcher',   badge: 'bg-blue-500/20 text-blue-300 border-blue-500/40' },
+  driver:     { zh: '🚚 车队领队',    en: '🚚 Crew Lead',    badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
+};
+
+const currentRoleMeta = ROLE_LABELS[session.role] || ROLE_LABELS.driver;
+
+const SERVICE_BADGES: Record<string, { zh: string; en: string }> = {
+  move:    { zh: '🚚 搬家货运', en: '🚚 Moving' },
+  moving:  { zh: '🚚 搬家货运', en: '🚚 Moving' },
+  clean:   { zh: '🧹 清洁清运', en: '🧹 Cleanup' },
+  cleanup: { zh: '🧹 清洁清运', en: '🧹 Cleanup' },
+  snow:    { zh: '❄️ 冬季除雪', en: '❄️ Snow Removal' },
+  yard:    { zh: '🌿 园艺草坪', en: '🌿 Yard Care' },
+  partner: { zh: '🤝 商业合作', en: '🤝 Partner Inquiry' },
+};
+
+function formatServiceBadge(job: JobRecord, locale: 'zh' | 'en'): string {
+  const items = job.services && job.services.length > 0 ? job.services : (job.serviceType || 'move').split(',');
+  return items
+    .map((s) => {
+      const entry = SERVICE_BADGES[s.trim().toLowerCase()];
+      return entry ? entry[locale] : s.trim();
+    })
+    .join(' + ');
+}
+
+const driverOptions = employees.filter((e) => e.active && (e.role === 'driver' || e.role === 'dispatcher'));
+const tgConnected = Boolean(tgConfig.enabled && tgConfig.botToken && tgConfig.chatId);
 ---
 
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NEXUS Smart Admin — 智能调度与管理中心</title>
   <meta name="robots" content="noindex, nofollow" />
-  <title>Dispatch Dashboard — Nexus Care</title>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: #0a0a0f; color: #e2e0d8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-    header { background: #13131a; border-bottom: 1px solid #1e1e2a; padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between; }
-    .logo { color: #c8954a; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; }
-    .logout { font-size: 0.8rem; color: #6b7280; text-decoration: none; }
-    .logout:hover { color: #c8954a; }
-    main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
-    h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.375rem; }
-    .subtitle { color: #9ca3af; font-size: 0.875rem; margin-bottom: 1.5rem; }
-    .btn-refresh { padding: 0.5rem 1rem; border-radius: 0.625rem; background: #1a1a24; border: 1px solid #2a2a38; color: #e2e0d8; font-size: 0.8rem; cursor: pointer; }
-    .btn-refresh:hover { border-color: #c8954a; color: #c8954a; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
-    th { text-align: left; padding: 0.625rem 0.75rem; color: #6b7280; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 1px solid #1e1e2a; }
-    td { padding: 0.875rem 0.75rem; border-bottom: 1px solid #1a1a24; vertical-align: top; }
-    tr:hover td { background: #13131a; }
-    .badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
-    .badge-pending     { background: rgba(107,114,128,0.15); color: #9ca3af; }
-    .badge-assigned    { background: rgba(59,130,246,0.15);  color: #60a5fa; }
-    .badge-en_route    { background: rgba(245,158,11,0.15);  color: #fbbf24; }
-    .badge-arrived     { background: rgba(200,149,74,0.15);  color: #c8954a; }
-    .badge-in_progress { background: rgba(34,197,94,0.15);   color: #4ade80; }
-    .badge-complete    { background: rgba(34,197,94,0.1);    color: #86efac; }
-    .driver-select { padding: 0.5rem 0.625rem; border-radius: 0.5rem; background: #1a1a24; border: 1px solid #2a2a38; color: #e2e0d8; font-size: 0.8rem; width: 100%; }
-    .btn-assign { padding: 0.5rem 0.875rem; border-radius: 0.5rem; background: #c8954a; color: #000; font-size: 0.8rem; font-weight: 700; border: none; cursor: pointer; white-space: nowrap; }
-    .btn-assign:hover { background: #d4a45e; }
-    .btn-assign:disabled { opacity: 0.4; cursor: not-allowed; }
-    .url-row { display: flex; align-items: center; gap: 0.375rem; margin-top: 0.25rem; }
-    .url-link { font-size: 0.75rem; color: #c8954a; text-decoration: none; font-family: monospace; word-break: break-all; }
-    .url-link:hover { text-decoration: underline; }
-    .btn-copy { padding: 0.2rem 0.5rem; font-size: 0.7rem; border-radius: 0.375rem; background: #1a1a24; border: 1px solid #2a2a38; color: #9ca3af; cursor: pointer; flex-shrink: 0; }
-    .btn-copy:hover { color: #c8954a; border-color: #c8954a; }
-    .empty { text-align: center; padding: 3rem; color: #6b7280; }
-    .gps-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; margin-right: 4px; vertical-align: middle; }
-    .gps-dot.stale { background: #4b5563; }
-    #loading { text-align: center; padding: 2rem; color: #6b7280; }
-    #table-wrap { display: none; }
-  </style>
 </head>
-<body>
-  <header>
-    <div class="logo">NEXUS CARE · Dispatch</div>
-    <a class="logout" href="/admin/login">Sign out</a>
+<body class="min-h-screen bg-[#091310] text-slate-100 selection:bg-orange-500 selection:text-white">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 bg-[#0d1b16]/95 backdrop-blur-md border-b border-emerald-500/20 px-4 sm:px-6 py-3.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand + User Badge -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/25 to-orange-500/25 border border-emerald-500/30 flex items-center justify-center text-xl shadow">
+          🚚
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1
+              class="font-extrabold text-base sm:text-lg text-white tracking-tight"
+              data-i18n
+              data-zh="NEXUS · 张师傅智能管理中心"
+              data-en="NEXUS · Smart Admin & Dispatch Center"
+            >
+              NEXUS · 张师傅智能管理中心
+            </h1>
+            <span
+              class={`text-xs px-2.5 py-0.5 rounded-full border font-bold ${currentRoleMeta.badge}`}
+              data-i18n
+              data-zh={`${currentRoleMeta.zh} · ${session.name}`}
+              data-en={`${currentRoleMeta.en} · ${session.name}`}
+            >
+              {currentRoleMeta.zh} · {session.name}
+            </span>
+          </div>
+          <p
+            class="text-xs text-slate-400"
+            data-i18n
+            data-zh="实时订单追踪 · 7阶段智能流转 · 员工车队权限 · Telegram 机器人联动"
+            data-en="Live Order Tracking · 7-Stage Pipeline · Staff Access · Telegram Bot Integration"
+          >
+            实时订单追踪 · 7阶段智能流转 · 员工车队权限 · Telegram 机器人联动
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Action Buttons -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Language Toggle Pill (中文 / EN) -->
+        <button
+          type="button"
+          id="lang-toggle-btn"
+          title="切换语言 / Switch Language"
+          class="text-xs px-3 py-1.5 rounded-xl bg-[#132820] hover:bg-[#19352b] border border-emerald-400/40 font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow"
+        >
+          <span>🌐</span>
+          <span id="lang-pill-zh" class="text-orange-400 font-extrabold">中文</span>
+          <span class="text-slate-500">/</span>
+          <span id="lang-pill-en" class="text-slate-300">EN</span>
+        </button>
+
+        <!-- Telegram Status Pill -->
+        <button
+          type="button"
+          id="header-tg-btn"
+          class={`text-xs px-3 py-1.5 rounded-xl border font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+            tgConnected
+              ? 'bg-sky-500/15 text-sky-300 border-sky-500/30 hover:bg-sky-500/25'
+              : 'bg-amber-500/15 text-amber-300 border-amber-500/30 hover:bg-amber-500/25'
+          }`}
+        >
+          <span>✈️</span>
+          <span
+            data-i18n
+            data-zh={tgConnected ? `Telegram 已连接${tgConfig.botUsername ? ` (@${tgConfig.botUsername})` : ''}` : '配置 Telegram 机器人'}
+            data-en={tgConnected ? `Telegram Linked${tgConfig.botUsername ? ` (@${tgConfig.botUsername})` : ''}` : 'Setup Telegram Bot'}
+          >
+            {tgConnected
+              ? `Telegram 已连接${tgConfig.botUsername ? ` (@${tgConfig.botUsername})` : ''}`
+              : '配置 Telegram 机器人'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          id="open-new-order-btn"
+          class="text-xs px-3.5 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold shadow cursor-pointer transition-all"
+          data-i18n
+          data-zh="＋ 新建预约工单"
+          data-en="＋ New Manual Order"
+        >
+          ＋ 新建预约工单
+        </button>
+
+        <button
+          type="button"
+          id="refresh-btn"
+          class="text-xs px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-medium cursor-pointer transition-colors"
+          data-i18n
+          data-zh="🔄 刷新"
+          data-en="🔄 Refresh"
+        >
+          🔄 刷新
+        </button>
+
+        <a
+          href="/"
+          target="_blank"
+          class="text-xs px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition-colors"
+          data-i18n
+          data-zh="🌐 官网"
+          data-en="🌐 Website"
+        >
+          🌐 官网
+        </a>
+
+        <a
+          href="/api/admin/login?logout=1"
+          class="text-xs px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-300 font-medium transition-colors"
+          data-i18n
+          data-zh="退出登录"
+          data-en="Sign Out"
+        >
+          退出登录
+        </a>
+      </div>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <div class="max-w-7xl mx-auto mt-3 pt-2 border-t border-white/10 flex items-center gap-2 overflow-x-auto">
+      <button
+        type="button"
+        data-tab="orders"
+        class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer bg-emerald-600 text-white shadow flex items-center gap-1.5"
+        data-i18n
+        data-zh={`📋 订单与智能调度 (${totalCount})`}
+        data-en={`📋 Orders & Smart Dispatch (${totalCount})`}
+      >
+        📋 订单与智能调度 ({totalCount})
+      </button>
+
+      {session.role !== 'driver' && (
+        <button
+          type="button"
+          data-tab="employees"
+          class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer bg-white/5 text-slate-300 hover:text-white flex items-center gap-1.5"
+          data-i18n
+          data-zh={`👥 员工与车队账号 (${employees.length})`}
+          data-en={`👥 Staff & Crew Access (${employees.length})`}
+        >
+          👥 员工与车队账号 ({employees.length})
+        </button>
+      )}
+
+      {session.role !== 'driver' && (
+        <button
+          type="button"
+          data-tab="telegram"
+          class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer bg-white/5 text-slate-300 hover:text-white flex items-center gap-1.5"
+        >
+          <span data-i18n data-zh="🤖 Telegram 机器人联动" data-en="🤖 Telegram Bot Integration">
+            🤖 Telegram 机器人联动
+          </span>
+          {(!tgConfig.botToken || !tgConfig.chatId) && (
+            <span
+              class="px-1.5 py-0.2 rounded-full bg-amber-500 text-black text-[10px] font-extrabold"
+              data-i18n
+              data-zh="待绑定"
+              data-en="Setup"
+            >
+              待绑定
+            </span>
+          )}
+        </button>
+      )}
+    </div>
   </header>
 
-  <main>
-    <div style="display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.5rem;">
-      <div>
-        <h1>Active Jobs</h1>
-        <p class="subtitle">Assign drivers, copy tracking links, monitor status.</p>
+  <!-- Global Toast Banner -->
+  <div
+    id="global-toast"
+    class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-emerald-950/95 border border-emerald-400/40 text-emerald-100 px-4 py-3 rounded-2xl shadow-2xl text-xs sm:text-sm font-medium backdrop-blur-md"
+  ></div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ================================================================ -->
+    <!-- TAB 1: 订单与智能调度 (Orders & Smart Dispatch)                    -->
+    <!-- ================================================================ -->
+    <section id="panel-orders" class="space-y-6">
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+        <div class="bg-[#10201a] border border-emerald-500/20 rounded-2xl p-4">
+          <p class="text-xs text-slate-400 font-medium" data-i18n data-zh="📦 全部订单总数" data-en="📦 Total Orders">📦 全部订单总数</p>
+          <p class="text-2xl sm:text-3xl font-extrabold text-white mt-1">{totalCount}</p>
+          <p class="text-[11px] text-emerald-400 mt-1" data-i18n data-zh="实时同步云端数据库" data-en="Synced with Cloudflare KV">实时同步云端数据库</p>
+        </div>
+
+        <div class="bg-[#10201a] border border-amber-500/25 rounded-2xl p-4">
+          <p class="text-xs text-amber-300/90 font-medium" data-i18n data-zh="⏳ 待确认 / 待排期" data-en="⏳ Pending Confirmation">⏳ 待确认 / 待排期</p>
+          <p class="text-2xl sm:text-3xl font-extrabold text-amber-300 mt-1">{pendingCount}</p>
+          <p class="text-[11px] text-slate-400 mt-1" data-i18n data-zh="阶段 01 - 03 需跟进" data-en="Stages 01 - 03">阶段 01 - 03 需跟进</p>
+        </div>
+
+        <div class="bg-[#10201a] border border-blue-500/25 rounded-2xl p-4">
+          <p class="text-xs text-blue-300/90 font-medium" data-i18n data-zh="🚚 已排期 / 服务中" data-en="🚚 Scheduled & Active">🚚 已排期 / 服务中</p>
+          <p class="text-2xl sm:text-3xl font-extrabold text-blue-300 mt-1">{activeCount}</p>
+          <p class="text-[11px] text-slate-400 mt-1" data-i18n data-zh="阶段 04 - 06 执行中" data-en="Stages 04 - 06">阶段 04 - 06 执行中</p>
+        </div>
+
+        <div class="bg-[#10201a] border border-emerald-500/30 rounded-2xl p-4">
+          <p class="text-xs text-emerald-300 font-medium" data-i18n data-zh="✅ 已完成服务" data-en="✅ Completed Jobs">✅ 已完成服务</p>
+          <p class="text-2xl sm:text-3xl font-extrabold text-emerald-300 mt-1">{completedCount}</p>
+          <p class="text-[11px] text-slate-400 mt-1" data-i18n data-zh="阶段 07 圆满交付" data-en="Stage 07 Delivered">阶段 07 圆满交付</p>
+        </div>
+
+        <div class="bg-[#10201a] border border-orange-500/30 rounded-2xl p-4 col-span-2 sm:col-span-1">
+          <p class="text-xs text-orange-300 font-medium" data-i18n data-zh="💰 预估订单总额" data-en="💰 Total Est. Revenue">💰 预估订单总额</p>
+          <p class="text-2xl sm:text-3xl font-extrabold text-orange-400 mt-1">${totalRevenue.toLocaleString()}</p>
+          <p class="text-[11px] text-slate-400 mt-1" data-i18n data-zh="CAD 加元 (含在线预估)" data-en="CAD (Includes Online Quotes)">CAD 加元 (含在线预估)</p>
+        </div>
       </div>
-      <button class="btn-refresh" id="btn-refresh">↻ Refresh</button>
-    </div>
 
-    <div id="loading">Loading jobs…</div>
+      <!-- Search & Filter Bar -->
+      <div class="bg-[#10201a] border border-white/10 rounded-2xl p-4 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+        <div class="relative flex-1">
+          <input
+            type="search"
+            id="search-input"
+            placeholder="🔍 搜索订单号 (如 NZ-1234)、客户姓名、电话、地址、备注..."
+            data-placeholder-zh="🔍 搜索订单号 (如 NZ-1234)、客户姓名、电话、地址、备注..."
+            data-placeholder-en="🔍 Search by Booking ID (NZ-1234), customer name, phone, address..."
+            class="w-full bg-[#091310] border border-white/15 focus:border-orange-500 rounded-xl pl-4 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none"
+          />
+        </div>
 
-    <div id="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Customer</th>
-            <th>Service</th>
-            <th>Scheduled</th>
-            <th>Status</th>
-            <th>GPS</th>
-            <th>Driver</th>
-            <th>Links</th>
-          </tr>
-        </thead>
-        <tbody id="jobs-body">
-        </tbody>
-      </table>
-      <div class="empty" id="empty-msg" style="display:none;">No jobs yet. Quotes will appear here automatically.</div>
-    </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select
+            id="filter-stage"
+            class="bg-[#091310] border border-white/15 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-orange-500"
+          >
+            <option value="all" data-i18n data-zh="📊 全部进度阶段 (01-07)" data-en="📊 All Stages (01-07)">
+              📊 全部进度阶段 (01-07)
+            </option>
+            {STAGE_DEFINITIONS.map((st) => (
+              <option
+                value={String(st.index)}
+                data-i18n
+                data-zh={`${st.code} · ${st.zh} (${st.en})`}
+                data-en={`${st.code} · ${st.en} (${st.zh})`}
+              >
+                {st.code} · {st.zh} ({st.en})
+              </option>
+            ))}
+          </select>
+
+          <select
+            id="filter-team"
+            class="bg-[#091310] border border-white/15 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-orange-500"
+          >
+            <option value="all" data-i18n data-zh="🚚 全部负责车队" data-en="🚚 All Assigned Teams">🚚 全部负责车队</option>
+            <option value="001" data-i18n data-zh="001 · 张师傅团队" data-en="001 · Master Zhang Crew">001 · 张师傅团队</option>
+            <option value="002" data-i18n data-zh="002 · 李师傅团队" data-en="002 · Master Li Crew">002 · 李师傅团队</option>
+            <option value="003" data-i18n data-zh="003 · 王师傅团队" data-en="003 · Master Wang Crew">003 · 王师傅团队</option>
+            <option value="unassigned" data-i18n data-zh="⏳ 待指派车队" data-en="⏳ Unassigned">⏳ 待指派车队</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Orders List -->
+      {allJobs.length === 0 ? (
+        <div class="bg-[#10201a] border border-white/10 rounded-2xl p-12 text-center">
+          <p class="text-4xl mb-3">📭</p>
+          <p
+            class="text-lg font-bold text-white mb-1"
+            data-i18n
+            data-zh="目前暂无预约订单"
+            data-en="No Bookings Yet"
+          >
+            目前暂无预约订单
+          </p>
+          <p
+            class="text-sm text-slate-400 mb-5"
+            data-i18n
+            data-zh="当客户在官网提交预约估算，或您点击右上角「＋ 新建预约工单」时，订单将实时显示在这里并推送至 Telegram。"
+            data-en="When customers submit a quote on the website or you click '+ New Manual Order', bookings appear here in real time and notify Telegram."
+          >
+            当客户在官网提交预约估算，或您点击右上角「＋ 新建预约工单」时，订单将实时显示在这里并推送至 Telegram。
+          </p>
+          <button
+            type="button"
+            onclick="document.getElementById('open-new-order-btn')?.click()"
+            class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm cursor-pointer"
+            data-i18n
+            data-zh="＋ 立即创建第一笔工单"
+            data-en="＋ Create First Booking"
+          >
+            ＋ 立即创建第一笔工单
+          </button>
+        </div>
+      ) : (
+        <div id="orders-container" class="space-y-4">
+          {allJobs.map((job) => {
+            const stageIdx = getTrackingStageIndex(job);
+            const stageDef = STAGE_DEFINITIONS[stageIdx] || STAGE_DEFINITIONS[0];
+            const serviceLabelZh = formatServiceBadge(job, 'zh');
+            const serviceLabelEn = formatServiceBadge(job, 'en');
+            const trackLink = `${origin}/track/${job.trackToken}`;
+            const driverLink = `${origin}/driver/${job.driverToken}`;
+            const createdStrZh = new Date(job.createdAt).toLocaleString('zh-CN', {
+              month: 'short',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            });
+            const createdStrEn = new Date(job.createdAt).toLocaleString('en-CA', {
+              month: 'short',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            });
+
+            return (
+              <article
+                class="order-card bg-[#10201a] border border-emerald-500/20 hover:border-emerald-500/40 rounded-2xl p-5 transition-all shadow-lg"
+                data-track-token={job.trackToken}
+                data-job-id={job.jobId}
+                data-stage={String(stageIdx)}
+                data-team={job.assignedTeamId || (job.driverName?.includes('001') ? '001' : job.driverName?.includes('002') ? '002' : job.driverName?.includes('003') ? '003' : 'unassigned')}
+                data-search={`${job.jobId} ${job.customerName} ${job.customerPhone} ${job.customerEmail} ${job.serviceAddress} ${job.notes} ${job.driverName}`.toLowerCase()}
+              >
+                <!-- Card Top Header -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-mono text-base sm:text-lg font-extrabold text-orange-400 bg-orange-500/10 border border-orange-500/30 px-3 py-1 rounded-xl">
+                      #{job.jobId}
+                    </span>
+
+                    <span
+                      class={`stage-badge text-xs font-bold px-3 py-1 rounded-xl border ${stageDef.badgeClass}`}
+                      data-i18n
+                      data-zh={`阶段 ${stageDef.code} · ${stageDef.zh}`}
+                      data-en={`Stage ${stageDef.code} · ${stageDef.en}`}
+                    >
+                      阶段 {stageDef.code} · {stageDef.zh}
+                    </span>
+
+                    <span
+                      class="text-xs font-semibold px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-slate-200"
+                      data-i18n
+                      data-zh={serviceLabelZh}
+                      data-en={serviceLabelEn}
+                    >
+                      {serviceLabelZh}
+                    </span>
+
+                    {job.termsAccepted ? (
+                      <span
+                        class="text-xs font-semibold px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                        data-i18n
+                        data-zh="✍️ 搬家规则已签署"
+                        data-en="✍️ Moving Rules Signed"
+                      >
+                        ✍️ 搬家规则已签署
+                      </span>
+                    ) : (
+                      <span
+                        class="text-xs font-semibold px-2.5 py-1 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                        data-i18n
+                        data-zh="⏳ 待客户签署规则"
+                        data-en="⏳ Rules Pending Signature"
+                      >
+                        ⏳ 待客户签署规则
+                      </span>
+                    )}
+
+                    {typeof job.estimate === 'number' && (
+                      <span
+                        class="text-xs font-extrabold px-2.5 py-1 rounded-xl bg-orange-500/20 text-orange-300 border border-orange-500/30"
+                        data-i18n
+                        data-zh={`💰 预估 $${job.estimate} CAD`}
+                        data-en={`💰 Est. $${job.estimate} CAD`}
+                      >
+                        💰 预估 ${job.estimate} CAD
+                      </span>
+                    )}
+                  </div>
+
+                  <div class="flex items-center gap-2 text-xs text-slate-400">
+                    <span
+                      data-i18n
+                      data-zh={`🕒 创建于 ${createdStrZh}`}
+                      data-en={`🕒 Created ${createdStrEn}`}
+                    >
+                      🕒 创建于 {createdStrZh}
+                    </span>
+                    {job.lat && job.lng && (
+                      <a
+                        href={`https://www.google.com/maps?q=${job.lat},${job.lng}`}
+                        target="_blank"
+                        class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold hover:bg-emerald-500/30"
+                        data-i18n
+                        data-zh="📡 实时GPS已开启 ↗"
+                        data-en="📡 Live GPS Active ↗"
+                      >
+                        📡 实时GPS已开启 ↗
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                <!-- 7-Stage One-Click Switcher -->
+                <div class="my-4 bg-[#091310] border border-white/10 rounded-xl p-3">
+                  <div class="flex items-center justify-between mb-2">
+                    <span
+                      class="text-[11px] font-bold uppercase tracking-wider text-slate-400"
+                      data-i18n
+                      data-zh="⚡ 一键切换订单进度 (点击即刻同步客户追踪页 & Telegram)"
+                      data-en="⚡ 1-Click Stage Pipeline (Syncs Customer Tracking Page & Telegram)"
+                    >
+                      ⚡ 一键切换订单进度 (点击即刻同步客户追踪页 & Telegram)
+                    </span>
+                  </div>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5">
+                    {STAGE_DEFINITIONS.map((st) => {
+                      const isCurrent = st.index === stageIdx;
+                      const isPassed = st.index < stageIdx;
+                      return (
+                        <button
+                          type="button"
+                          data-action="set-stage"
+                          data-stage-index={String(st.index)}
+                          class={`stage-btn py-2 px-2 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                            isCurrent
+                              ? 'bg-orange-500 text-white border-orange-400 shadow-md shadow-orange-500/20'
+                              : isPassed
+                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25'
+                                : 'bg-white/5 text-slate-400 border-white/10 hover:bg-white/10 hover:text-white'
+                          }`}
+                        >
+                          <span>{st.code}</span>
+                          <span data-i18n data-zh={st.zh} data-en={st.en}>{st.zh}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <!-- Main Grid: Left = Customer Details, Right = Smart Dispatch Editor -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+                  <!-- Customer & Address Details (5 cols) -->
+                  <div class="lg:col-span-5 bg-[#0b1612] border border-white/10 rounded-xl p-4 space-y-2.5 text-xs sm:text-sm">
+                    <div class="flex items-center justify-between">
+                      <span
+                        class="font-bold text-white text-sm"
+                        data-i18n
+                        data-zh="👤 客户与路线详情"
+                        data-en="👤 Customer & Route Info"
+                      >
+                        👤 客户与路线详情
+                      </span>
+                      <a
+                        href={`tel:${job.customerPhone}`}
+                        class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-bold hover:bg-emerald-500/25"
+                        data-i18n
+                        data-zh="📞 拨打电话"
+                        data-en="📞 Call Client"
+                      >
+                        📞 拨打电话
+                      </a>
+                    </div>
+
+                    <div class="space-y-1.5 text-slate-300">
+                      <p>
+                        <span class="text-slate-500" data-i18n data-zh="客户姓名：" data-en="Client: ">客户姓名：</span>
+                        <strong class="text-white">{job.customerName}</strong>
+                      </p>
+                      <p>
+                        <span class="text-slate-500" data-i18n data-zh="联系电话：" data-en="Phone: ">联系电话：</span>
+                        <a href={`tel:${job.customerPhone}`} class="text-emerald-300 hover:underline font-mono">{job.customerPhone}</a>
+                      </p>
+                      {job.customerEmail && job.customerEmail !== 'no-email@provided.local' && (
+                        <p>
+                          <span class="text-slate-500" data-i18n data-zh="电子邮箱：" data-en="Email: ">电子邮箱：</span>
+                          <span class="text-slate-300">{job.customerEmail}</span>
+                        </p>
+                      )}
+                      <p>
+                        <span class="text-slate-500" data-i18n data-zh="服务地址：" data-en="Address: ">服务地址：</span>
+                        <strong class="text-amber-200">{job.serviceAddress}</strong>
+                      </p>
+                      <p>
+                        <span class="text-slate-500" data-i18n data-zh="预约时间：" data-en="Preferred Time: ">预约时间：</span>
+                        <span class="text-white">{job.scheduledAt || 'TBD'}</span>
+                      </p>
+                    </div>
+
+                    {job.notes && (
+                      <div class="pt-2 border-t border-white/10">
+                        <p
+                          class="text-[11px] text-slate-400 mb-0.5"
+                          data-i18n
+                          data-zh="📝 订单附言 / 明细："
+                          data-en="📝 Booking Notes & Details:"
+                        >
+                          📝 订单附言 / 明细：
+                        </p>
+                        <p class="text-xs text-slate-200 bg-black/30 rounded-lg p-2.5 leading-relaxed break-words">
+                          {job.notes}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  <!-- Smart Dispatch & Price/Schedule Controls (7 cols) -->
+                  <div class="lg:col-span-7 bg-[#0b1612] border border-white/10 rounded-xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                      <span
+                        class="font-bold text-white text-sm"
+                        data-i18n
+                        data-zh="🚚 车队派单 · 排期与报价管理"
+                        data-en="🚚 Crew Dispatch · Schedule & Pricing"
+                      >
+                        🚚 车队派单 · 排期与报价管理
+                      </span>
+                      <span class="text-xs text-slate-400">
+                        <span data-i18n data-zh="当前负责：" data-en="Assigned: ">当前负责：</span>
+                        <strong class="text-emerald-300 current-driver-label">{job.driverName || 'Unassigned'}</strong>
+                      </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <!-- Team / Driver Selector -->
+                      <div>
+                        <label
+                          class="block text-[11px] font-semibold text-slate-400 mb-1"
+                          data-i18n
+                          data-zh="指派负责车队 / 司机"
+                          data-en="Assign Crew / Driver"
+                        >
+                          指派负责车队 / 司机
+                        </label>
+                        <select
+                          class="edit-driver w-full bg-[#091310] border border-white/15 focus:border-orange-500 rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
+                        >
+                          <option value="" data-i18n data-zh="-- 请选择负责车队 --" data-en="-- Select Crew --">-- 请选择负责车队 --</option>
+                          {driverOptions.map((d) => (
+                            <option
+                              value={d.name}
+                              data-vehicle={d.vehicleLabel}
+                              data-team={d.teamId}
+                              selected={job.driverName === d.name || (d.teamId !== 'all' && job.driverName?.includes(d.teamId))}
+                            >
+                              {d.name}
+                            </option>
+                          ))}
+                          <option value="NEXUS Central Dispatch" data-vehicle="Fleet Coordination" data-team="all">
+                            NEXUS Central Dispatch (总部统筹)
+                          </option>
+                        </select>
+                      </div>
+
+                      <!-- Scheduled Date/Time -->
+                      <div>
+                        <label
+                          class="block text-[11px] font-semibold text-slate-400 mb-1"
+                          data-i18n
+                          data-zh="排期时间 (可随时修改)"
+                          data-en="Scheduled Date / Time"
+                        >
+                          排期时间 (可随时修改)
+                        </label>
+                        <input
+                          type="text"
+                          value={job.scheduledAt || ''}
+                          placeholder="例如：10月20日 上午 9:30"
+                          data-placeholder-zh="例如：10月20日 上午 9:30"
+                          data-placeholder-en="e.g. Oct 20, 9:30 AM"
+                          class="edit-schedule w-full bg-[#091310] border border-white/15 focus:border-orange-500 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
+                        />
+                      </div>
+
+                      <!-- Estimate / Price CAD -->
+                      <div>
+                        <label
+                          class="block text-[11px] font-semibold text-slate-400 mb-1"
+                          data-i18n
+                          data-zh="报价金额 ($ CAD)"
+                          data-en="Confirmed Price ($ CAD)"
+                        >
+                          报价金额 ($ CAD)
+                        </label>
+                        <input
+                          type="number"
+                          value={typeof job.estimate === 'number' ? String(job.estimate) : ''}
+                          placeholder="输入报价金额..."
+                          data-placeholder-zh="输入报价金额..."
+                          data-placeholder-en="Enter price in CAD..."
+                          class="edit-estimate w-full bg-[#091310] border border-white/15 focus:border-orange-500 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <!-- Admin Internal Notes -->
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                      <div class="sm:col-span-9">
+                        <input
+                          type="text"
+                          value={job.adminNotes || ''}
+                          placeholder="🔒 内部调度备注（如：客户有钢琴、需要3人车队、尾款现金等）..."
+                          data-placeholder-zh="🔒 内部调度备注（如：客户有钢琴、需要3人车队、尾款现金等）..."
+                          data-placeholder-en="🔒 Internal dispatch notes (e.g. piano move, 3 movers needed, cash balance)..."
+                          class="edit-admin-notes w-full bg-[#091310] border border-white/15 focus:border-orange-500 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
+                        />
+                      </div>
+                      <div class="sm:col-span-3">
+                        <button
+                          type="button"
+                          data-action="save-job"
+                          class="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer transition-all shadow"
+                          data-i18n
+                          data-zh="💾 保存并派单"
+                          data-en="💾 Save & Dispatch"
+                        >
+                          💾 保存并派单
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Quick Share & Links Toolbar -->
+                    <div class="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          data-action="copy-link"
+                          data-url={trackLink}
+                          data-label="Customer Tracking URL"
+                          class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-200 cursor-pointer transition-colors"
+                          data-i18n
+                          data-zh="📍 复制客户追踪链接"
+                          data-en="📍 Copy Client Link"
+                        >
+                          📍 复制客户追踪链接
+                        </button>
+
+                        <button
+                          type="button"
+                          data-action="copy-link"
+                          data-url={driverLink}
+                          data-label="Driver GPS Link"
+                          class="px-2.5 py-1.5 rounded-lg bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-xs text-orange-300 font-semibold cursor-pointer transition-colors"
+                          data-i18n
+                          data-zh="📱 复制司机GPS定位端"
+                          data-en="📱 Copy Driver GPS Link"
+                        >
+                          📱 复制司机GPS定位端
+                        </button>
+
+                        <button
+                          type="button"
+                          data-action="copy-wechat"
+                          data-job-id={job.jobId}
+                          data-customer={job.customerName}
+                          data-phone={job.customerPhone}
+                          data-address={job.serviceAddress}
+                          data-time={job.scheduledAt || 'TBD'}
+                          data-driver-url={driverLink}
+                          data-track-url={trackLink}
+                          class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs text-emerald-300 font-semibold cursor-pointer transition-colors"
+                          data-i18n
+                          data-zh="💬 复制微信派单文案"
+                          data-en="💬 Copy Dispatch Text"
+                        >
+                          💬 复制微信派单文案
+                        </button>
+
+                        <button
+                          type="button"
+                          data-action="push-telegram"
+                          class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-xs text-sky-300 font-semibold cursor-pointer transition-colors"
+                          data-i18n
+                          data-zh="✈️ 推送至 Telegram"
+                          data-en="✈️ Push to Telegram"
+                        >
+                          ✈️ 推送至 Telegram
+                        </button>
+                      </div>
+
+                      <div class="flex items-center gap-2">
+                        <a
+                          href={trackLink}
+                          target="_blank"
+                          class="text-xs text-slate-400 hover:text-white underline"
+                          data-i18n
+                          data-zh="查看追踪页 ↗"
+                          data-en="Track Page ↗"
+                        >
+                          查看追踪页 ↗
+                        </a>
+                        <a
+                          href={driverLink}
+                          target="_blank"
+                          class="text-xs text-orange-400 hover:text-orange-300 underline"
+                          data-i18n
+                          data-zh="打开司机端 ↗"
+                          data-en="Driver App ↗"
+                        >
+                          打开司机端 ↗
+                        </a>
+                        {session.role !== 'driver' && (
+                          <button
+                            type="button"
+                            data-action="delete-job"
+                            class="text-xs text-red-400/80 hover:text-red-300 px-2 py-1 rounded hover:bg-red-500/10 cursor-pointer"
+                            data-i18n
+                            data-zh="🗑 删除"
+                            data-en="🗑 Delete"
+                          >
+                            🗑 删除
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 2: 员工与车队账号管理 (Employee & Crew Access)                  -->
+    <!-- ================================================================ -->
+    {session.role !== 'driver' && (
+      <section id="panel-employees" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- Create / Edit Employee Form (5 cols) -->
+          <div class="lg:col-span-5 bg-[#10201a] border border-emerald-500/25 rounded-2xl p-6 space-y-4">
+            <div>
+              <h2
+                class="text-lg font-extrabold text-white"
+                data-i18n
+                data-zh="➕ 创建 / 修改员工与车队账号"
+                data-en="➕ Create / Edit Staff & Crew Account"
+              >
+                ➕ 创建 / 修改员工与车队账号
+              </h2>
+              <p
+                class="text-xs text-slate-400 mt-1"
+                data-i18n
+                data-zh="为您的调度员、司机领队或分包车队分配专属工号与登录 PIN 码。员工登录后可直接查看指派给自己的订单并更新进度。"
+                data-en="Create dedicated login IDs and PINs for your dispatchers, drivers, and subcontractor crews."
+              >
+                为您的调度员、司机领队或分包车队分配专属工号与登录 PIN 码。员工登录后可直接查看指派给自己的订单并更新进度。
+              </p>
+            </div>
+
+            <form id="employee-form" class="space-y-3.5">
+              <input type="hidden" id="emp-id" value="" />
+
+              <div>
+                <label
+                  class="block text-xs font-semibold text-slate-300 mb-1"
+                  data-i18n
+                  data-zh="员工姓名 / 车队显示名称 *"
+                  data-en="Employee Name / Crew Display Name *"
+                >
+                  员工姓名 / 车队显示名称 *
+                </label>
+                <input
+                  type="text"
+                  id="emp-name"
+                  required
+                  placeholder="例如：赵师傅团队 · 004 或 调度小陈"
+                  data-placeholder-zh="例如：赵师傅团队 · 004 或 调度小陈"
+                  data-placeholder-en="e.g. Master Zhao Crew · 004 or Alex (Dispatcher)"
+                  class="w-full bg-[#091310] border border-white/15 focus:border-orange-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none"
+                />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label
+                    class="block text-xs font-semibold text-slate-300 mb-1"
+                    data-i18n
+                    data-zh="登录账号 / 工号 *"
+                    data-en="Login Username / ID *"
+                  >
+                    登录账号 / 工号 *
+                  </label>
+                  <input
+                    type="text"
+                    id="emp-username"
+                    required
+                    placeholder="如：004 或 chen"
+                    data-placeholder-zh="如：004 或 chen"
+                    data-placeholder-en="e.g. 004 or alex"
+                    class="w-full bg-[#091310] border border-white/15 focus:border-orange-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    class="block text-xs font-semibold text-slate-300 mb-1"
+                    data-i18n
+                    data-zh="登录密码 / PIN码 *"
+                    data-en="Login Password / PIN *"
+                  >
+                    登录密码 / PIN码 *
+                  </label>
+                  <input
+                    type="text"
+                    id="emp-pin"
+                    required
+                    placeholder="如：1004 或 8888"
+                    data-placeholder-zh="如：1004 或 8888"
+                    data-placeholder-en="e.g. 1004 or 8888"
+                    class="w-full bg-[#091310] border border-white/15 focus:border-orange-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none font-mono"
+                  />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label
+                    class="block text-xs font-semibold text-slate-300 mb-1"
+                    data-i18n
+                    data-zh="岗位权限角色"
+                    data-en="Role & Permissions"
+                  >
+                    岗位权限角色
+                  </label>
+                  <select
+                    id="emp-role"
+                    class="w-full bg-[#091310] border border-white/15 focus:border-orange-500 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none"
+                  >
+                    <option value="driver" data-i18n data-zh="🚚 车队领队/司机 (仅看本队订单)" data-en="🚚 Driver / Crew Lead (Own Team Jobs)">
+                      🚚 车队领队/司机 (仅看本队订单)
+                    </option>
+                    <option value="dispatcher" data-i18n data-zh="🎧 调度员 (可管理全部订单与派单)" data-en="🎧 Dispatcher (Manage All Orders)">
+                      🎧 调度员 (可管理全部订单与派单)
+                    </option>
+                    <option value="admin" data-i18n data-zh="👑 管理员 (拥有全部系统权限)" data-en="👑 Admin (Full System Access)">
+                      👑 管理员 (拥有全部系统权限)
+                    </option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    class="block text-xs font-semibold text-slate-300 mb-1"
+                    data-i18n
+                    data-zh="负责车队代号"
+                    data-en="Assigned Team Code"
+                  >
+                    负责车队代号
+                  </label>
+                  <input
+                    type="text"
+                    id="emp-team"
+                    placeholder="如：001、002 或 all"
+                    data-placeholder-zh="如：001、002 或 all"
+                    data-placeholder-en="e.g. 001, 002 or all"
+                    class="w-full bg-[#091310] border border-white/15 focus:border-orange-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none font-mono"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  class="block text-xs font-semibold text-slate-300 mb-1"
+                  data-i18n
+                  data-zh="车辆类型与服务区域描述"
+                  data-en="Vehicle & Service Area Label"
+                >
+                  车辆类型与服务区域描述
+                </label>
+                <input
+                  type="text"
+                  id="emp-vehicle"
+                  placeholder="例如：厢式货车 — GTA 北区 (Box Truck)"
+                  data-placeholder-zh="例如：厢式货车 — GTA 北区 (Box Truck)"
+                  data-placeholder-en="e.g. Box Truck — North GTA"
+                  class="w-full bg-[#091310] border border-white/15 focus:border-orange-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  class="block text-xs font-semibold text-slate-300 mb-1"
+                  data-i18n
+                  data-zh="员工联系电话"
+                  data-en="Staff Phone Number"
+                >
+                  员工联系电话
+                </label>
+                <input
+                  type="text"
+                  id="emp-phone"
+                  placeholder="例如：416-555-0104"
+                  class="w-full bg-[#091310] border border-white/15 focus:border-orange-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none"
+                />
+              </div>
+
+              <div class="flex items-center gap-2 pt-2">
+                <button
+                  type="submit"
+                  id="emp-submit-btn"
+                  class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold text-sm cursor-pointer shadow-lg"
+                  data-i18n
+                  data-zh="💾 保存员工账号"
+                  data-en="💾 Save Staff Account"
+                >
+                  💾 保存员工账号
+                </button>
+                <button
+                  type="button"
+                  id="emp-reset-btn"
+                  class="py-3 px-4 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold cursor-pointer"
+                  data-i18n
+                  data-zh="重置表单"
+                  data-en="Reset"
+                >
+                  重置表单
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Existing Employees List (7 cols) -->
+          <div class="lg:col-span-7 bg-[#10201a] border border-white/10 rounded-2xl p-6 space-y-4">
+            <div>
+              <h2
+                class="text-lg font-extrabold text-white"
+                data-i18n
+                data-zh="👥 现有员工与车队账号列表"
+                data-en="👥 Active Staff & Crew Accounts"
+              >
+                👥 现有员工与车队账号列表
+              </h2>
+              <p
+                class="text-xs text-slate-400"
+                data-i18n
+                data-zh="点击「复制登录通知」即可一键生成发给员工的登录指南（含登录网址、工号与密码）。"
+                data-en="Click 'Copy Login Info' to copy a ready-to-send login card with URL, username, and PIN."
+              >
+                点击「复制登录通知」即可一键生成发给员工的登录指南（含登录网址、工号与密码）。
+              </p>
+            </div>
+
+            <div class="space-y-3" id="employees-list">
+              {employees.map((emp) => {
+                const rMeta = ROLE_LABELS[emp.role] || ROLE_LABELS.driver;
+                return (
+                  <div
+                    class="bg-[#091310] border border-white/10 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    data-emp-id={emp.id}
+                  >
+                    <div class="space-y-1">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-bold text-white text-sm">{emp.name}</span>
+                        <span
+                          class={`text-[11px] px-2 py-0.5 rounded-full border font-semibold ${rMeta.badge}`}
+                          data-i18n
+                          data-zh={rMeta.zh}
+                          data-en={rMeta.en}
+                        >
+                          {rMeta.zh}
+                        </span>
+                        <span
+                          class={`text-[11px] px-2 py-0.5 rounded-full ${emp.active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}`}
+                          data-i18n
+                          data-zh={emp.active ? '🟢 启用中' : '⚪ 已停用'}
+                          data-en={emp.active ? '🟢 Active' : '⚪ Disabled'}
+                        >
+                          {emp.active ? '🟢 启用中' : '⚪ 已停用'}
+                        </span>
+                      </div>
+
+                      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
+                        <span>
+                          <span data-i18n data-zh="登录工号：" data-en="Username: ">登录工号：</span>
+                          <code class="text-orange-300 font-bold">{emp.username}</code>
+                        </span>
+                        <span>
+                          <span data-i18n data-zh="登录密码/PIN：" data-en="PIN: ">登录密码/PIN：</span>
+                          <code class="text-emerald-300 font-bold">{session.role === 'admin' ? emp.pin : '••••'}</code>
+                        </span>
+                        <span>
+                          <span data-i18n data-zh="车队编号：" data-en="Team: ">车队编号：</span>
+                          <code class="text-slate-200">{emp.teamId}</code>
+                        </span>
+                        {emp.phone && <span>📞 {emp.phone}</span>}
+                      </div>
+
+                      {emp.vehicleLabel && (
+                        <p class="text-xs text-slate-500">🚚 {emp.vehicleLabel}</p>
+                      )}
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        data-action="copy-emp-login"
+                        data-name={emp.name}
+                        data-username={emp.username}
+                        data-pin={emp.pin}
+                        class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold cursor-pointer"
+                        data-i18n
+                        data-zh="📋 复制登录通知"
+                        data-en="📋 Copy Login Info"
+                      >
+                        📋 复制登录通知
+                      </button>
+
+                      {session.role === 'admin' && (
+                        <>
+                          <button
+                            type="button"
+                            data-action="edit-emp"
+                            data-emp={JSON.stringify(emp)}
+                            class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs cursor-pointer"
+                            data-i18n
+                            data-zh="✏️ 修改"
+                            data-en="✏️ Edit"
+                          >
+                            ✏️ 修改
+                          </button>
+                          <button
+                            type="button"
+                            data-action="delete-emp"
+                            data-id={emp.id}
+                            data-name={emp.name}
+                            class="px-2.5 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-300 text-xs cursor-pointer"
+                          >
+                            🗑
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+        </div>
+      </section>
+    )}
+
+    <!-- ================================================================ -->
+    <!-- TAB 3: Telegram 机器人联动设置 (Telegram Bot Integration)          -->
+    <!-- ================================================================ -->
+    {session.role !== 'driver' && (
+      <section id="panel-telegram" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- Left: Configuration Form (7 cols) -->
+          <div class="lg:col-span-7 bg-[#10201a] border border-sky-500/30 rounded-2xl p-6 space-y-5">
+            <div>
+              <span
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 text-xs font-bold mb-2"
+                data-i18n
+                data-zh="✈️ Telegram Bot 智能双向联动"
+                data-en="✈️ Telegram Bot Two-Way Integration"
+              >
+                ✈️ Telegram Bot 智能双向联动
+              </span>
+              <h2
+                class="text-xl font-extrabold text-white"
+                data-i18n
+                data-zh="Telegram 机器人绑定与通知中心"
+                data-en="Telegram Bot Setup & Notification Center"
+              >
+                Telegram 机器人绑定与通知中心
+              </h2>
+              <p
+                class="text-xs text-slate-400 mt-1"
+                data-i18n
+                data-zh="绑定后，每当有新预约订单、客户签署搬家规则、司机更新状态，系统都会第一时间推送到您的 Telegram，并附带快捷派单与改状态按钮！"
+                data-en="Receive instant Telegram alerts for new bookings, signed rules, and status updates — complete with 1-click inline buttons to confirm and dispatch!"
+              >
+                绑定后，每当有新预约订单、客户签署搬家规则、司机更新状态，系统都会第一时间推送到您的 Telegram，并附带快捷派单与改状态按钮！
+              </p>
+            </div>
+
+            <form id="telegram-form" class="space-y-4">
+              <div>
+                <label
+                  class="block text-xs font-bold text-slate-200 mb-1.5"
+                  data-i18n
+                  data-zh="1️⃣ Telegram 机器人 Token (从 @BotFather 获取)"
+                  data-en="1️⃣ Telegram Bot Token (from @BotFather)"
+                >
+                  1️⃣ Telegram 机器人 Token (从 @BotFather 获取)
+                </label>
+                <input
+                  type="text"
+                  id="tg-bot-token"
+                  value={tgConfig.botToken || ''}
+                  placeholder="例如：7123456789:AAHxyz1234567890abcdef..."
+                  class="w-full bg-[#091310] border border-white/15 focus:border-sky-400 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none font-mono"
+                />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label
+                    class="block text-xs font-bold text-slate-200"
+                    data-i18n
+                    data-zh="2️⃣ 接收通知的 Chat ID (个人或车队调度群 ID)"
+                    data-en="2️⃣ Target Chat ID (Personal or Dispatch Group ID)"
+                  >
+                    2️⃣ 接收通知的 Chat ID (个人或车队调度群 ID)
+                  </label>
+                  <button
+                    type="button"
+                    id="tg-detect-btn"
+                    class="text-xs font-bold text-sky-300 hover:text-sky-200 bg-sky-500/15 border border-sky-500/30 px-2.5 py-1 rounded-lg cursor-pointer"
+                    data-i18n
+                    data-zh="⚡ 自动检测我的 Chat ID"
+                    data-en="⚡ Auto-Detect My Chat ID"
+                  >
+                    ⚡ 自动检测我的 Chat ID
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  id="tg-chat-id"
+                  value={tgConfig.chatId || ''}
+                  placeholder="例如：123456789 或群组 -100123456789"
+                  class="w-full bg-[#091310] border border-white/15 focus:border-sky-400 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none font-mono"
+                />
+                <p
+                  class="text-[11px] text-slate-400 mt-1"
+                  data-i18n
+                  data-zh="💡 不知道 Chat ID？只需先在 Telegram 给您的新机器人发一条消息（点 Start），然后点击右上角「⚡ 自动检测我的 Chat ID」即可自动填入！"
+                  data-en="💡 Don't know your Chat ID? Just open your bot in Telegram, tap 'Start', then click '⚡ Auto-Detect My Chat ID' above!"
+                >
+                  💡 不知道 Chat ID？只需先在 Telegram 给您的新机器人发一条消息（点 Start），然后点击右上角「⚡ 自动检测我的 Chat ID」即可自动填入！
+                </p>
+              </div>
+
+              <!-- Notification Switches -->
+              <div class="bg-[#091310] border border-white/10 rounded-xl p-4 space-y-2.5">
+                <p
+                  class="text-xs font-bold text-slate-300 mb-2"
+                  data-i18n
+                  data-zh="🔔 自动推送通知开关"
+                  data-en="🔔 Automatic Alert Triggers"
+                >
+                  🔔 自动推送通知开关
+                </p>
+
+                <label class="flex items-center gap-2.5 text-xs sm:text-sm text-slate-200 cursor-pointer">
+                  <input type="checkbox" id="tg-enabled" checked={tgConfig.enabled} class="accent-orange-500 w-4 h-4" />
+                  <strong data-i18n data-zh="启用 Telegram 实时通知总开关" data-en="Enable Telegram Real-Time Notifications">
+                    启用 Telegram 实时通知总开关
+                  </strong>
+                </label>
+
+                <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer">
+                  <input type="checkbox" id="tg-notify-booking" checked={tgConfig.notifyNewBooking} class="accent-emerald-500 w-4 h-4" />
+                  <span data-i18n data-zh="🆕 新预约订单提交时立即推送" data-en="🆕 Notify on New Booking Submitted">
+                    🆕 新预约订单提交时立即推送
+                  </span>
+                </label>
+
+                <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer">
+                  <input type="checkbox" id="tg-notify-terms" checked={tgConfig.notifyTermsAgreed} class="accent-emerald-500 w-4 h-4" />
+                  <span data-i18n data-zh="✍️ 客户在线签署同意《搬家规则》时推送" data-en="✍️ Notify when Customer Signs Moving Rules">
+                    ✍️ 客户在线签署同意《搬家规则》时推送
+                  </span>
+                </label>
+
+                <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer">
+                  <input type="checkbox" id="tg-notify-status" checked={tgConfig.notifyStatusChange} class="accent-emerald-500 w-4 h-4" />
+                  <span data-i18n data-zh="🔄 订单状态更新 / 司机上报定位状态时推送" data-en="🔄 Notify on Stage / Driver Status Changes">
+                    🔄 订单状态更新 / 司机上报定位状态时推送
+                  </span>
+                </label>
+
+                <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer">
+                  <input type="checkbox" id="tg-notify-partner" checked={tgConfig.notifyPartner} class="accent-emerald-500 w-4 h-4" />
+                  <span data-i18n data-zh="🤝 收到商业合作咨询时推送" data-en="🤝 Notify on Partner Inquiries">
+                    🤝 收到商业合作咨询时推送
+                  </span>
+                </label>
+              </div>
+
+              <!-- Status Output Box -->
+              <div id="tg-result-box" class="hidden rounded-xl p-3.5 text-xs font-medium border"></div>
+
+              <!-- Action Buttons -->
+              <div class="flex flex-wrap items-center gap-2.5 pt-2">
+                <button
+                  type="submit"
+                  class="py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm cursor-pointer shadow"
+                  data-i18n
+                  data-zh="💾 保存机器人配置"
+                  data-en="💾 Save Bot Settings"
+                >
+                  💾 保存机器人配置
+                </button>
+
+                <button
+                  type="button"
+                  id="tg-test-btn"
+                  class="py-3 px-5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-bold text-xs sm:text-sm cursor-pointer shadow"
+                  data-i18n
+                  data-zh="📨 发送测试通知到手机"
+                  data-en="📨 Send Test Alert to Phone"
+                >
+                  📨 发送测试通知到手机
+                </button>
+
+                <button
+                  type="button"
+                  id="tg-webhook-btn"
+                  class="py-3 px-4 rounded-xl bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/40 text-orange-300 font-bold text-xs sm:text-sm cursor-pointer"
+                  data-i18n
+                  data-zh="🔗 激活 Telegram 按钮双向控制"
+                  data-en="🔗 Activate 2-Way Telegram Buttons"
+                >
+                  🔗 激活 Telegram 按钮双向控制
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Right: Step-by-Step Guide (5 cols) -->
+          <div class="lg:col-span-5 bg-[#10201a] border border-white/10 rounded-2xl p-6 space-y-4">
+            <h3
+              class="text-base font-extrabold text-white"
+              data-i18n
+              data-zh="📖 3分钟创建与绑定 Telegram 机器人指南"
+              data-en="📖 3-Minute Telegram Bot Setup Guide"
+            >
+              📖 3分钟创建与绑定 Telegram 机器人指南
+            </h3>
+
+            <ol class="space-y-3.5 text-xs text-slate-300 leading-relaxed">
+              <li class="bg-[#091310] border border-white/10 rounded-xl p-3.5">
+                <strong
+                  class="text-orange-400 block mb-1"
+                  data-i18n
+                  data-zh="第 1 步：在 Telegram 创建机器人"
+                  data-en="Step 1: Create Your Bot via @BotFather"
+                >
+                  第 1 步：在 Telegram 创建机器人
+                </strong>
+                <span
+                  data-i18n
+                  data-zh="打开 Telegram 搜索 @BotFather，发送 /newbot，按提示输入机器人名称和以 bot 结尾的用户名，然后复制获得的 HTTP API Token 粘贴到左侧第 1 栏。"
+                  data-en="Open @BotFather in Telegram, send /newbot, choose a display name and a username ending in 'bot', then paste the HTTP API Token into Field 1."
+                >
+                  打开 Telegram 搜索 @BotFather，发送 /newbot，按提示输入机器人名称和以 bot 结尾的用户名，然后复制获得的 HTTP API Token 粘贴到左侧第 1 栏。
+                </span>
+              </li>
+
+              <li class="bg-[#091310] border border-white/10 rounded-xl p-3.5">
+                <strong
+                  class="text-orange-400 block mb-1"
+                  data-i18n
+                  data-zh="第 2 步：一键自动获取 Chat ID"
+                  data-en="Step 2: Auto-Detect Your Chat ID"
+                >
+                  第 2 步：一键自动获取 Chat ID
+                </strong>
+                <span
+                  data-i18n
+                  data-zh="在 Telegram 点击进入您刚创建的机器人，点击底部的【Start / 开始】按钮（或把机器人拉进调度群发一条消息）。然后点击左侧【⚡ 自动检测我的 Chat ID】即可自动填入！"
+                  data-en="Open your new bot in Telegram and tap 'Start' (or add it to your dispatch group and send a message). Then click '⚡ Auto-Detect My Chat ID'!"
+                >
+                  在 Telegram 点击进入您刚创建的机器人，点击底部的【Start / 开始】按钮（或把机器人拉进调度群发一条消息）。然后点击左侧【⚡ 自动检测我的 Chat ID】即可自动填入！
+                </span>
+              </li>
+
+              <li class="bg-[#091310] border border-white/10 rounded-xl p-3.5">
+                <strong
+                  class="text-orange-400 block mb-1"
+                  data-i18n
+                  data-zh="第 3 步：测试通知 & 激活快捷按钮"
+                  data-en="Step 3: Send Test & Enable Interactive Buttons"
+                >
+                  第 3 步：测试通知 & 激活快捷按钮
+                </strong>
+                <span
+                  data-i18n
+                  data-zh="点击【📨 发送测试通知到手机】验证连接，再点击【🔗 激活 Telegram 按钮双向控制】，以后您在手机 Telegram 收到订单卡片时，可直接点击按钮改状态或指派车队！"
+                  data-en="Click '📨 Send Test Alert to Phone', then click '🔗 Activate 2-Way Telegram Buttons' so you can confirm orders and assign crews directly from Telegram!"
+                >
+                  点击【📨 发送测试通知到手机】验证连接，再点击【🔗 激活 Telegram 按钮双向控制】，以后您在手机 Telegram 收到订单卡片时，可直接点击按钮改状态或指派车队！
+                </span>
+              </li>
+            </ol>
+          </div>
+
+        </div>
+      </section>
+    )}
+
   </main>
 
-  <script define:vars={{ driversJson }}>
-    const DRIVERS = JSON.parse(driversJson);
-    const SERVICE_ICONS = { moving: '🚛', cleanup: '🧹', snow: '❄️', yard: '🌿' };
+  <!-- ================================================================ -->
+  <!-- MODAL: 新建电话 / 微信预约工单                                      -->
+  <!-- ================================================================ -->
+  <div
+    id="new-order-modal"
+    class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+  >
+    <div class="bg-[#10201a] border border-emerald-500/30 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <h3
+          class="text-lg font-extrabold text-white"
+          data-i18n
+          data-zh="＋ 新建电话 / 微信预约工单"
+          data-en="＋ Create Phone / WeChat Booking"
+        >
+          ＋ 新建电话 / 微信预约工单
+        </h3>
+        <button type="button" id="close-new-order-btn" class="text-slate-400 hover:text-white text-lg cursor-pointer">✕</button>
+      </div>
 
-    function timeSince(isoStr) {
-      if (!isoStr) return '—';
-      const secs = Math.floor((Date.now() - new Date(isoStr).getTime()) / 1000);
-      if (secs < 60) return `${secs}s ago`;
-      if (secs < 3600) return `${Math.floor(secs/60)}m ago`;
-      return `${Math.floor(secs/3600)}h ago`;
-    }
+      <form id="new-order-form" class="space-y-3 text-xs sm:text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n data-zh="客户姓名 *" data-en="Client Name *">客户姓名 *</label>
+            <input type="text" name="name" required placeholder="Mr. Wang / 王先生" class="w-full bg-[#091310] border border-white/15 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n data-zh="客户电话 *" data-en="Client Phone *">客户电话 *</label>
+            <input type="text" name="phone" required placeholder="416-888-8888" class="w-full bg-[#091310] border border-white/15 rounded-xl px-3 py-2 text-white" />
+          </div>
+        </div>
 
-    function formatDate(isoStr) {
-      if (!isoStr) return 'TBD';
-      try { return new Date(isoStr).toLocaleString('en-CA', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:true }); }
-      catch { return isoStr; }
-    }
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n data-zh="服务项目" data-en="Service Type">服务项目</label>
+            <select name="service" class="w-full bg-[#091310] border border-white/15 rounded-xl px-3 py-2 text-white">
+              <option value="move" data-i18n data-zh="🚚 搬家与货运 (Moving)" data-en="🚚 Moving & Delivery">🚚 搬家与货运 (Moving)</option>
+              <option value="clean" data-i18n data-zh="🧹 清洁与杂物清运 (Cleanup)" data-en="🧹 Cleanup & Junk Removal">🧹 清洁与杂物清运 (Cleanup)</option>
+              <option value="snow" data-i18n data-zh="❄️ 冬季除雪撒盐 (Snow)" data-en="❄️ Snow Removal">❄️ 冬季除雪撒盐 (Snow)</option>
+              <option value="yard" data-i18n data-zh="🌿 园艺与草坪维护 (Yard)" data-en="🌿 Yard Care">🌿 园艺与草坪维护 (Yard)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n data-zh="指派车队" data-en="Assign Crew">指派车队</label>
+            <select name="requestedTeamId" class="w-full bg-[#091310] border border-white/15 rounded-xl px-3 py-2 text-white">
+              <option value="001" data-i18n data-zh="001 · 张师傅团队" data-en="001 · Master Zhang Crew">001 · 张师傅团队</option>
+              <option value="002" data-i18n data-zh="002 · 李师傅团队" data-en="002 · Master Li Crew">002 · 李师傅团队</option>
+              <option value="003" data-i18n data-zh="003 · 王师傅团队" data-en="003 · Master Wang Crew">003 · 王师傅团队</option>
+              <option value="" data-i18n data-zh="待定 (中央调度)" data-en="Unassigned (Central Dispatch)">待定 (中央调度)</option>
+            </select>
+          </div>
+        </div>
 
-    function copy(text, btn) {
-      navigator.clipboard.writeText(text).then(() => {
-        const orig = btn.textContent;
-        btn.textContent = '✓';
-        setTimeout(() => (btn.textContent = orig), 1500);
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n data-zh="搬出/服务地址 ➔ 目的地地址 *" data-en="Origin / Service Address ➔ Destination *">搬出/服务地址 ➔ 目的地地址 *</label>
+          <input type="text" name="address" required placeholder="North York M2N ➔ Markham L3R" class="w-full bg-[#091310] border border-white/15 rounded-xl px-3 py-2 text-white" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n data-zh="预约日期与时间" data-en="Scheduled Date & Time">预约日期与时间</label>
+            <input type="text" name="preferredAt" placeholder="Oct 20, 10:00 AM" class="w-full bg-[#091310] border border-white/15 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n data-zh="预估/确认报价 ($ CAD)" data-en="Estimated Price ($ CAD)">预估/确认报价 ($ CAD)</label>
+            <input type="number" name="estimate" placeholder="280" class="w-full bg-[#091310] border border-white/15 rounded-xl px-3 py-2 text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n data-zh="订单备注说明" data-en="Booking Notes">订单备注说明</label>
+          <textarea name="notes" rows="2" placeholder="Items, stairs, special instructions..." class="w-full bg-[#091310] border border-white/15 rounded-xl px-3 py-2 text-white"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            id="cancel-new-order-btn"
+            class="px-4 py-2.5 rounded-xl bg-white/5 text-slate-300 text-xs font-semibold cursor-pointer"
+            data-i18n
+            data-zh="取消"
+            data-en="Cancel"
+          >
+            取消
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs sm:text-sm cursor-pointer shadow"
+            data-i18n
+            data-zh="🚀 立即生成工单 & 推送 Telegram"
+            data-en="🚀 Create Order & Notify Telegram"
+          >
+            🚀 立即生成工单 & 推送 Telegram
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // 0. Bilingual Language Toggle (中文 / EN)
+    let lang: 'zh' | 'en' = (localStorage.getItem('mz_admin_lang') as 'zh' | 'en') || 'zh';
+    const langToggleBtn = document.getElementById('lang-toggle-btn');
+    const langPillZh = document.getElementById('lang-pill-zh');
+    const langPillEn = document.getElementById('lang-pill-en');
+
+    function applyAdminLang(nextLang: 'zh' | 'en') {
+      lang = nextLang;
+      localStorage.setItem('mz_admin_lang', lang);
+      document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+
+      if (langPillZh && langPillEn) {
+        if (lang === 'en') {
+          langPillEn.className = 'text-orange-400 font-extrabold';
+          langPillZh.className = 'text-slate-400';
+        } else {
+          langPillZh.className = 'text-orange-400 font-extrabold';
+          langPillEn.className = 'text-slate-400';
+        }
+      }
+
+      document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+        const val = lang === 'en' ? el.dataset.en : el.dataset.zh;
+        if (val) el.textContent = val;
+      });
+
+      document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-placeholder-zh]').forEach((el) => {
+        const val = lang === 'en' ? el.dataset.placeholderEn : el.dataset.placeholderZh;
+        if (val) el.placeholder = val;
       });
     }
 
-    async function assignDriver(trackToken, driverIndex, btn) {
-      btn.disabled = true;
-      btn.textContent = 'Assigning…';
-      try {
-        const res = await fetch('/api/admin/assign', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ trackToken, driverIndex }),
+    langToggleBtn?.addEventListener('click', () => {
+      applyAdminLang(lang === 'zh' ? 'en' : 'zh');
+    });
+
+    // Initialize saved language on load
+    applyAdminLang(lang);
+
+    const toast = document.getElementById('global-toast') as HTMLElement;
+    function showToast(msgZh: string, msgEn?: string, isError = false) {
+      if (!toast) return;
+      toast.textContent = lang === 'en' && msgEn ? msgEn : msgZh;
+      toast.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold backdrop-blur-md border ${
+        isError
+          ? 'bg-red-950/95 border-red-400/40 text-red-100'
+          : 'bg-emerald-950/95 border-emerald-400/40 text-emerald-100'
+      }`;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 4200);
+    }
+
+    // 1. Tab Switching
+    const navTabs = document.querySelectorAll<HTMLButtonElement>('.nav-tab');
+    const panels: Record<string, HTMLElement | null> = {
+      orders: document.getElementById('panel-orders'),
+      employees: document.getElementById('panel-employees'),
+      telegram: document.getElementById('panel-telegram'),
+    };
+
+    function switchTab(target: string) {
+      navTabs.forEach((btn) => {
+        const isTarget = btn.dataset.tab === target;
+        btn.className = isTarget
+          ? 'nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer bg-emerald-600 text-white shadow flex items-center gap-1.5'
+          : 'nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer bg-white/5 text-slate-300 hover:text-white flex items-center gap-1.5';
+      });
+      Object.entries(panels).forEach(([key, panel]) => {
+        if (!panel) return;
+        panel.classList.toggle('hidden', key !== target);
+      });
+    }
+
+    navTabs.forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab || 'orders'));
+    });
+
+    document.getElementById('header-tg-btn')?.addEventListener('click', () => {
+      if (panels.telegram) switchTab('telegram');
+    });
+
+    document.getElementById('refresh-btn')?.addEventListener('click', () => {
+      window.location.reload();
+    });
+
+    // 2. Search & Filter Orders
+    const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
+    const filterStage = document.getElementById('filter-stage') as HTMLSelectElement | null;
+    const filterTeam = document.getElementById('filter-team') as HTMLSelectElement | null;
+    const orderCards = document.querySelectorAll<HTMLElement>('.order-card');
+
+    function applyOrderFilters() {
+      const q = (searchInput?.value || '').trim().toLowerCase();
+      const st = filterStage?.value || 'all';
+      const tm = filterTeam?.value || 'all';
+
+      orderCards.forEach((card) => {
+        const matchSearch = !q || (card.dataset.search || '').includes(q);
+        const matchStage = st === 'all' || card.dataset.stage === st;
+        const matchTeam = tm === 'all' || card.dataset.team === tm;
+        card.classList.toggle('hidden', !(matchSearch && matchStage && matchTeam));
+      });
+    }
+
+    searchInput?.addEventListener('input', applyOrderFilters);
+    filterStage?.addEventListener('change', applyOrderFilters);
+    filterTeam?.addEventListener('change', applyOrderFilters);
+
+    // 3. Order Card Actions (7-Stage Switcher, Save & Dispatch, Copy Links, Push Telegram, Delete)
+    orderCards.forEach((card) => {
+      const trackToken = card.dataset.trackToken!;
+      const jobId = card.dataset.jobId!;
+
+      // 3a. 7-Stage One-Click Buttons
+      const stageBtns = card.querySelectorAll<HTMLButtonElement>('[data-action="set-stage"]');
+      stageBtns.forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const nextStage = Number(btn.dataset.stageIndex);
+          btn.disabled = true;
+          try {
+            const res = await fetch('/api/admin/jobs', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ trackToken, stageIndex: nextStage }),
+            });
+            const data = await res.json();
+            if (res.ok && data.ok) {
+              card.dataset.stage = String(nextStage);
+              stageBtns.forEach((b) => {
+                const idx = Number(b.dataset.stageIndex);
+                if (idx === nextStage) {
+                  b.className = 'stage-btn py-2 px-2 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-1 bg-orange-500 text-white border-orange-400 shadow-md shadow-orange-500/20';
+                } else if (idx < nextStage) {
+                  b.className = 'stage-btn py-2 px-2 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-1 bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25';
+                } else {
+                  b.className = 'stage-btn py-2 px-2 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-1 bg-white/5 text-slate-400 border-white/10 hover:bg-white/10 hover:text-white';
+                }
+              });
+              showToast(
+                `✅ 订单 #${jobId} 已切换至阶段 0${nextStage + 1}！客户追踪页与 Telegram 已同步。`,
+                `✅ Order #${jobId} updated to Stage 0${nextStage + 1}! Customer page & Telegram synced.`
+              );
+            } else {
+              showToast(data.error || '更新阶段失败', 'Failed to update stage', true);
+            }
+          } catch {
+            showToast('网络请求失败', 'Network error', true);
+          } finally {
+            btn.disabled = false;
+          }
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? 'Failed');
-        // Show URLs
-        const row = btn.closest('tr');
-        const linksCell = row.querySelector('.links-cell');
-        linksCell.innerHTML = `
-          <div class="url-row">
-            <span style="font-size:0.7rem;color:#6b7280;width:36px">Driver</span>
-            <a class="url-link" href="${data.driverUrl}" target="_blank">${location.origin}${data.driverUrl}</a>
-            <button class="btn-copy" onclick="copy('${location.origin}${data.driverUrl}', this)">Copy</button>
-          </div>
-          <div class="url-row" style="margin-top:0.25rem;">
-            <span style="font-size:0.7rem;color:#6b7280;width:36px">Track</span>
-            <a class="url-link" href="${data.trackUrl}" target="_blank">${location.origin}${data.trackUrl}</a>
-            <button class="btn-copy" onclick="copy('${location.origin}${data.trackUrl}', this)">Copy</button>
-          </div>
-        `;
-        row.querySelector('.status-cell').innerHTML = '<span class="badge badge-assigned">Assigned</span>';
-        loadJobs();
-      } catch (err) {
-        alert('Error: ' + err.message);
-        btn.disabled = false;
-        btn.textContent = 'Assign';
-      }
-    }
+      });
 
-    function renderRow(job) {
-      const icon = SERVICE_ICONS[job.serviceType] ?? '📋';
-      const isStale = job.lat && (Date.now() - new Date(job.lastUpdated).getTime()) > 120_000;
-      const tr = document.createElement('tr');
-      tr.dataset.token = job.trackToken;
-      tr.innerHTML = `
-        <td>
-          <div style="font-weight:600;">${job.customerName}</div>
-          <div style="font-size:0.75rem;color:#9ca3af;">${job.serviceAddress}</div>
-        </td>
-        <td>${icon} ${job.serviceType.charAt(0).toUpperCase() + job.serviceType.slice(1)}</td>
-        <td style="font-size:0.8rem;">${formatDate(job.scheduledAt)}</td>
-        <td class="status-cell">
-          <span class="badge badge-${job.status}">${job.status.replace('_',' ')}</span>
-        </td>
-        <td style="font-size:0.75rem;">
-          ${job.lat
-            ? `<span class="gps-dot${isStale?' stale':''}"></span>${job.lat.toFixed(4)}, ${job.lng.toFixed(4)}<br/><span style="color:#6b7280;">${timeSince(job.lastUpdated)}</span>`
-            : '<span style="color:#4b5563;">No GPS yet</span>'}
-        </td>
-        <td>
-          ${job.driverName
-            ? `<div style="font-weight:600;font-size:0.8rem;">${job.driverName}</div><div style="font-size:0.75rem;color:#9ca3af;">${job.vehicleLabel}</div>`
-            : `<div style="display:flex;gap:0.5rem;align-items:center;">
-                 <select class="driver-select" id="sel-${job.trackToken}">
-                   ${DRIVERS.map((d,i) => `<option value="${i}">${d.name}</option>`).join('')}
-                 </select>
-                 <button class="btn-assign" onclick="assignDriver('${job.trackToken}', parseInt(document.getElementById('sel-${job.trackToken}').value), this)">Assign</button>
-               </div>`}
-        </td>
-        <td class="links-cell">
-          ${job.driverName
-            ? `<div class="url-row">
-                 <span style="font-size:0.7rem;color:#6b7280;width:36px">Track</span>
-                 <a class="url-link" href="/track/${job.trackToken}" target="_blank">/track/…${job.trackToken.slice(-6)}</a>
-                 <button class="btn-copy" onclick="navigator.clipboard.writeText(location.origin+'/track/${job.trackToken}').then(()=>{this.textContent='✓';setTimeout(()=>{this.textContent='Copy'},1500)})">Copy</button>
-               </div>`
-            : '<span style="font-size:0.75rem;color:#6b7280;">Assign driver first</span>'}
-        </td>
-      `;
-      return tr;
-    }
+      // 3b. Save & Dispatch Button
+      const saveBtn = card.querySelector<HTMLButtonElement>('[data-action="save-job"]');
+      saveBtn?.addEventListener('click', async () => {
+        const driverSelect = card.querySelector<HTMLSelectElement>('.edit-driver');
+        const scheduleInput = card.querySelector<HTMLInputElement>('.edit-schedule');
+        const estimateInput = card.querySelector<HTMLInputElement>('.edit-estimate');
+        const adminNotesInput = card.querySelector<HTMLInputElement>('.edit-admin-notes');
 
-    async function loadJobs() {
-      try {
-        const res = await fetch('/api/admin/jobs');
-        if (res.status === 401) { location.href = '/admin/login'; return; }
-        const jobs = await res.json();
-        const tbody = document.getElementById('jobs-body');
-        const empty = document.getElementById('empty-msg');
-        tbody.innerHTML = '';
-        if (jobs.length === 0) {
-          empty.style.display = 'block';
-        } else {
-          empty.style.display = 'none';
-          jobs.forEach(j => tbody.appendChild(renderRow(j)));
+        const selectedOpt = driverSelect?.selectedOptions[0];
+        const driverName = driverSelect?.value || '';
+        const vehicleLabel = selectedOpt?.dataset.vehicle || '';
+        const assignedTeamId = selectedOpt?.dataset.team || '';
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = lang === 'en' ? 'Saving…' : '保存中…';
+
+        try {
+          const res = await fetch('/api/admin/jobs', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              trackToken,
+              driverName: driverName || undefined,
+              vehicleLabel: vehicleLabel || undefined,
+              assignedTeamId: assignedTeamId || undefined,
+              scheduledAt: scheduleInput?.value ?? '',
+              estimate: estimateInput?.value ?? '',
+              adminNotes: adminNotesInput?.value ?? '',
+            }),
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            const labelEl = card.querySelector('.current-driver-label');
+            if (labelEl && driverName) labelEl.textContent = driverName;
+            showToast(
+              `💾 订单 #${jobId} 派单与排期报价已保存！`,
+              `💾 Order #${jobId} dispatch & pricing saved!`
+            );
+          } else {
+            showToast(data.error || '保存失败', 'Failed to save changes', true);
+          }
+        } catch {
+          showToast('网络异常，请重试', 'Network error', true);
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = lang === 'en' ? '💾 Save & Dispatch' : '💾 保存并派单';
         }
-        document.getElementById('loading').style.display = 'none';
-        document.getElementById('table-wrap').style.display = 'block';
-      } catch (err) {
-        document.getElementById('loading').textContent = 'Failed to load — ' + err.message;
+      });
+
+      // 3c. Copy Link Buttons
+      card.querySelectorAll<HTMLButtonElement>('[data-action="copy-link"]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const url = btn.dataset.url || '';
+          await navigator.clipboard.writeText(url);
+          showToast(`📋 已复制链接：${url}`, `📋 Link copied: ${url}`);
+        });
+      });
+
+      // 3d. Copy WeChat / SMS Dispatch Summary
+      const wechatBtn = card.querySelector<HTMLButtonElement>('[data-action="copy-wechat"]');
+      wechatBtn?.addEventListener('click', async () => {
+        const text =
+          lang === 'en'
+            ? [
+                `[NEXUS · Master Zhang Dispatch Notice]`,
+                `📋 Booking ID: #${wechatBtn.dataset.jobId}`,
+                `👤 Client: ${wechatBtn.dataset.customer}`,
+                `📞 Phone: ${wechatBtn.dataset.phone}`,
+                `📍 Address: ${wechatBtn.dataset.address}`,
+                `📅 Time: ${wechatBtn.dataset.time}`,
+                `📱 Driver Live GPS Link: ${wechatBtn.dataset.driverUrl}`,
+                `📍 Customer Tracking Link: ${wechatBtn.dataset.trackUrl}`,
+              ].join('\n')
+            : [
+                `【NEXUS · 张师傅调度派单通知】`,
+                `📋 订单编号：#${wechatBtn.dataset.jobId}`,
+                `👤 客户姓名：${wechatBtn.dataset.customer}`,
+                `📞 联系电话：${wechatBtn.dataset.phone}`,
+                `📍 服务地址：${wechatBtn.dataset.address}`,
+                `📅 预约时间：${wechatBtn.dataset.time}`,
+                `📱 司机出发/上报GPS定位链接：`,
+                `${wechatBtn.dataset.driverUrl}`,
+                `📍 客户实时查看进度链接：`,
+                `${wechatBtn.dataset.trackUrl}`,
+              ].join('\n');
+        await navigator.clipboard.writeText(text);
+        showToast(
+          '💬 已复制微信/短信派单通知文案，可直接粘贴发送！',
+          '💬 Dispatch summary copied to clipboard!'
+        );
+      });
+
+      // 3e. Push Order to Telegram
+      const tgPushBtn = card.querySelector<HTMLButtonElement>('[data-action="push-telegram"]');
+      tgPushBtn?.addEventListener('click', async () => {
+        tgPushBtn.disabled = true;
+        tgPushBtn.textContent = lang === 'en' ? 'Sending…' : '推送中…';
+        try {
+          const res = await fetch('/api/admin/jobs', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ trackToken, action: 'notify_telegram' }),
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            showToast(
+              `✈️ 订单 #${jobId} 已推送至 Telegram！`,
+              `✈️ Order #${jobId} pushed to Telegram!`
+            );
+          } else {
+            showToast(
+              data.error || 'Telegram 推送失败，请先绑定机器人 Token',
+              data.error || 'Telegram push failed — please configure Bot Token first',
+              true
+            );
+          }
+        } catch {
+          showToast('网络请求失败', 'Network error', true);
+        } finally {
+          tgPushBtn.disabled = false;
+          tgPushBtn.textContent = lang === 'en' ? '✈️ Push to Telegram' : '✈️ 推送至 Telegram';
+        }
+      });
+
+      // 3f. Delete Job
+      const delBtn = card.querySelector<HTMLButtonElement>('[data-action="delete-job"]');
+      delBtn?.addEventListener('click', async () => {
+        const confirmMsg =
+          lang === 'en'
+            ? `Delete booking #${jobId}? This cannot be undone.`
+            : `确定要删除订单 #${jobId} 吗？此操作不可撤销。`;
+        if (!confirm(confirmMsg)) return;
+        const res = await fetch(`/api/admin/jobs?trackToken=${encodeURIComponent(trackToken)}`, {
+          method: 'DELETE',
+        });
+        if (res.ok) {
+          card.remove();
+          showToast(`🗑 订单 #${jobId} 已删除`, `🗑 Booking #${jobId} deleted`);
+        } else {
+          showToast('删除失败', 'Delete failed', true);
+        }
+      });
+    });
+
+    // 4. Employee Management Form & Actions
+    const empForm = document.getElementById('employee-form') as HTMLFormElement | null;
+    const empIdInput = document.getElementById('emp-id') as HTMLInputElement | null;
+    const empNameInput = document.getElementById('emp-name') as HTMLInputElement | null;
+    const empUserInput = document.getElementById('emp-username') as HTMLInputElement | null;
+    const empPinInput = document.getElementById('emp-pin') as HTMLInputElement | null;
+    const empRoleSelect = document.getElementById('emp-role') as HTMLSelectElement | null;
+    const empTeamInput = document.getElementById('emp-team') as HTMLInputElement | null;
+    const empVehicleInput = document.getElementById('emp-vehicle') as HTMLInputElement | null;
+    const empPhoneInput = document.getElementById('emp-phone') as HTMLInputElement | null;
+
+    document.getElementById('emp-reset-btn')?.addEventListener('click', () => {
+      empForm?.reset();
+      if (empIdInput) empIdInput.value = '';
+    });
+
+    empForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        id: empIdInput?.value || undefined,
+        name: empNameInput?.value.trim(),
+        username: empUserInput?.value.trim(),
+        pin: empPinInput?.value.trim(),
+        role: empRoleSelect?.value || 'driver',
+        teamId: empTeamInput?.value.trim() || empUserInput?.value.trim() || 'all',
+        vehicleLabel: empVehicleInput?.value.trim(),
+        phone: empPhoneInput?.value.trim(),
+        active: true,
+      };
+
+      const res = await fetch('/api/admin/employees', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        showToast('✅ 员工账号已保存！正在刷新列表…', '✅ Staff account saved! Refreshing…');
+        setTimeout(() => window.location.reload(), 700);
+      } else {
+        showToast(data.error || '保存员工账号失败', data.error || 'Failed to save staff account', true);
       }
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-action="copy-emp-login"]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const loginUrl = `${window.location.origin}/admin/login`;
+        const text =
+          lang === 'en'
+            ? [
+                `[NEXUS Smart Admin — Staff Login Guide]`,
+                `👤 Staff / Crew: ${btn.dataset.name}`,
+                `🔗 Login URL: ${loginUrl}`,
+                `👉 Select tab: "🚚 Staff / Crew Login"`,
+                `🆔 Username: ${btn.dataset.username}`,
+                `🔑 PIN / Password: ${btn.dataset.pin}`,
+              ].join('\n')
+            : [
+                `【NEXUS · 张师傅后台员工登录指南】`,
+                `👤 员工/车队：${btn.dataset.name}`,
+                `🔗 登录网址：${loginUrl}`,
+                `👉 请选择「🚚 员工 / 车队登录」`,
+                `🆔 登录工号：${btn.dataset.username}`,
+                `🔑 登录密码(PIN)：${btn.dataset.pin}`,
+              ].join('\n');
+        await navigator.clipboard.writeText(text);
+        showToast(
+          `📋 已复制【${btn.dataset.name}】的登录指南！`,
+          `📋 Copied login instructions for ${btn.dataset.name}!`
+        );
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-action="edit-emp"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        try {
+          const emp = JSON.parse(btn.dataset.emp || '{}');
+          if (empIdInput) empIdInput.value = emp.id || '';
+          if (empNameInput) empNameInput.value = emp.name || '';
+          if (empUserInput) empUserInput.value = emp.username || '';
+          if (empPinInput) empPinInput.value = emp.pin || '';
+          if (empRoleSelect) empRoleSelect.value = emp.role || 'driver';
+          if (empTeamInput) empTeamInput.value = emp.teamId || '';
+          if (empVehicleInput) empVehicleInput.value = emp.vehicleLabel || '';
+          if (empPhoneInput) empPhoneInput.value = emp.phone || '';
+          empNameInput?.focus();
+          showToast(
+            `✏️ 正在编辑【${emp.name}】，修改后点击保存即可`,
+            `✏️ Editing ${emp.name} — click Save when done`
+          );
+        } catch {
+          // ignore
+        }
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-action="delete-emp"]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id;
+        const name = btn.dataset.name;
+        const msg = lang === 'en' ? `Delete staff account "${name}"?` : `确定要删除员工账号【${name}】吗？`;
+        if (!id || !confirm(msg)) return;
+        const res = await fetch(`/api/admin/employees?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+        if (res.ok) {
+          showToast(`🗑 已删除员工账号【${name}】`, `🗑 Deleted staff account ${name}`);
+          setTimeout(() => window.location.reload(), 600);
+        } else {
+          showToast('删除失败', 'Delete failed', true);
+        }
+      });
+    });
+
+    // 5. Telegram Bot Configuration Actions
+    const tgForm = document.getElementById('telegram-form') as HTMLFormElement | null;
+    const tgBotToken = document.getElementById('tg-bot-token') as HTMLInputElement | null;
+    const tgChatId = document.getElementById('tg-chat-id') as HTMLInputElement | null;
+    const tgEnabled = document.getElementById('tg-enabled') as HTMLInputElement | null;
+    const tgNotifyBooking = document.getElementById('tg-notify-booking') as HTMLInputElement | null;
+    const tgNotifyTerms = document.getElementById('tg-notify-terms') as HTMLInputElement | null;
+    const tgNotifyStatus = document.getElementById('tg-notify-status') as HTMLInputElement | null;
+    const tgNotifyPartner = document.getElementById('tg-notify-partner') as HTMLInputElement | null;
+    const tgResultBox = document.getElementById('tg-result-box') as HTMLElement | null;
+
+    function showTgResult(msg: string, isError = false) {
+      if (!tgResultBox) return;
+      tgResultBox.textContent = msg;
+      tgResultBox.className = `rounded-xl p-3.5 text-xs font-semibold border ${
+        isError
+          ? 'bg-red-500/15 border-red-500/30 text-red-200'
+          : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-200'
+      }`;
+      tgResultBox.classList.remove('hidden');
     }
 
-    // Expose helpers to inline onclick handlers
-    window.assignDriver = assignDriver;
-    window.copy = copy;
+    tgForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/admin/telegram', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'save',
+          botToken: tgBotToken?.value.trim(),
+          chatId: tgChatId?.value.trim(),
+          enabled: tgEnabled?.checked,
+          notifyNewBooking: tgNotifyBooking?.checked,
+          notifyTermsAgreed: tgNotifyTerms?.checked,
+          notifyStatusChange: tgNotifyStatus?.checked,
+          notifyPartner: tgNotifyPartner?.checked,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        showTgResult(lang === 'en' ? '✅ Telegram Bot settings saved!' : data.message || '✅ 配置已保存！');
+        showToast('✅ Telegram 机器人设置已保存！', '✅ Telegram Bot settings saved!');
+      } else {
+        showTgResult(data.error || 'Save failed', true);
+      }
+    });
 
-    loadJobs();
-    document.getElementById('btn-refresh').addEventListener('click', loadJobs);
-    // Auto-refresh every 20 seconds
-    setInterval(loadJobs, 20_000);
+    document.getElementById('tg-detect-btn')?.addEventListener('click', async () => {
+      const token = tgBotToken?.value.trim();
+      if (!token) {
+        showTgResult(
+          lang === 'en'
+            ? 'Please paste your Bot Token from @BotFather in Field 1 first!'
+            : '请先在第 1 栏粘贴从 @BotFather 获取的 Bot Token！',
+          true
+        );
+        return;
+      }
+      showTgResult(
+        lang === 'en'
+          ? '🔍 Connecting to Telegram to detect your latest message & Chat ID…'
+          : '🔍 正在连接 Telegram 检测您的最新消息与 Chat ID…'
+      );
+      const res = await fetch('/api/admin/telegram', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'detect_chat', botToken: token }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        if (tgChatId && data.chatId) tgChatId.value = data.chatId;
+        showTgResult(data.message);
+        showToast(data.message, `✅ Detected Chat ID: ${data.chatId}`);
+      } else {
+        showTgResult(data.error || 'Could not detect Chat ID', true);
+      }
+    });
+
+    document.getElementById('tg-test-btn')?.addEventListener('click', async () => {
+      showTgResult(
+        lang === 'en'
+          ? '📨 Sending test notification card to your Telegram…'
+          : '📨 正在向您的 Telegram 发送测试通知卡片…'
+      );
+      const res = await fetch('/api/admin/telegram', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'test',
+          botToken: tgBotToken?.value.trim(),
+          chatId: tgChatId?.value.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        showTgResult(data.message);
+        showToast(data.message, '🎉 Test notification sent to Telegram!');
+      } else {
+        showTgResult(data.error || 'Test message failed', true);
+      }
+    });
+
+    document.getElementById('tg-webhook-btn')?.addEventListener('click', async () => {
+      showTgResult(
+        lang === 'en'
+          ? '🔗 Binding interactive 2-way Telegram Webhook…'
+          : '🔗 正在绑定 Telegram 双向交互 Webhook…'
+      );
+      const res = await fetch('/api/admin/telegram', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'bind_webhook',
+          botToken: tgBotToken?.value.trim(),
+          chatId: tgChatId?.value.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        showTgResult(data.message);
+        showToast('✅ Telegram 双向交互按钮已激活！', '✅ 2-Way Telegram Interactive Webhook activated!');
+      } else {
+        showTgResult(data.error || 'Webhook binding failed', true);
+      }
+    });
+
+    // 6. New Manual Order Modal
+    const newOrderModal = document.getElementById('new-order-modal');
+    const newOrderForm = document.getElementById('new-order-form') as HTMLFormElement | null;
+
+    document.getElementById('open-new-order-btn')?.addEventListener('click', () => {
+      newOrderModal?.classList.remove('hidden');
+    });
+    document.getElementById('close-new-order-btn')?.addEventListener('click', () => {
+      newOrderModal?.classList.add('hidden');
+    });
+    document.getElementById('cancel-new-order-btn')?.addEventListener('click', () => {
+      newOrderModal?.classList.add('hidden');
+    });
+
+    newOrderForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(newOrderForm);
+      const estRaw = fd.get('estimate');
+      const payload = {
+        name: fd.get('name'),
+        phone: fd.get('phone'),
+        service: fd.get('service'),
+        services: [fd.get('service')],
+        requestedTeamId: fd.get('requestedTeamId'),
+        address: fd.get('address'),
+        preferredAt: fd.get('preferredAt'),
+        estimate: estRaw ? Number(estRaw) : undefined,
+        notes: fd.get('notes'),
+      };
+
+      const res = await fetch('/api/book', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        showToast(
+          `🎉 已成功创建工单 #${data.jobId}！正在刷新…`,
+          `🎉 Created Booking #${data.jobId}! Refreshing…`
+        );
+        setTimeout(() => window.location.reload(), 700);
+      } else {
+        showToast(data.error || '创建工单失败', 'Failed to create order', true);
+      }
+    });
   </script>
 </body>
 </html>

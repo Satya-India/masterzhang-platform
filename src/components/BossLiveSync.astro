@@ -1,0 +1,21 @@
+---
+/**
+ * src/components/BossLiveSync.astro
+ * ---------------------------------
+ * Server-rendered .astro component that syncs live HTML, CSS, and JS from
+ * the Boss's ChatGPT Sandbox (https://zhang-moving-home-services.linjian375.chatgpt.site)
+ * on every request, while injecting Astro enhancements (Day/Night mode, Live GPS
+ * tracking buttons, Smart Admin link) and falling back to <slot /> if offline.
+ */
+import { fetchBossPageHtml } from '@/lib/boss-sync';
+
+interface Props {
+  upstreamPath: string;
+  defaultLang?: 'zh' | 'en';
+}
+
+const { upstreamPath, defaultLang } = Astro.props;
+const liveHtml = await fetchBossPageHtml(upstreamPath, Astro.url, defaultLang);
+---
+
+{liveHtml ? <Fragment set:html={liveHtml} /> : <slot />}

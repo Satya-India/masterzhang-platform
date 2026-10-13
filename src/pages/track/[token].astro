@@ -8,40 +8,60 @@
  */
 export const prerender = false;
 
-import { getJobByTrackToken, STATUS_LABELS } from '@/lib/jobs';
+import { getJobByTrackToken, getTrackingStageIndex, STATUS_LABELS } from '@/lib/jobs';
 import { getEnv } from '@/lib/cf-env';
 
 const { token } = Astro.params;
 const env = getEnv(Astro.locals);
 const kv = env?.JOBS;
 
-// Server-side job load
+// Server-side job load (supports both UUID trackToken and NZ-XXXX jobId)
 const job = kv && token ? await getJobByTrackToken(kv, token) : null;
 
-if (!job) {
-  return new Response(null, { status: 404 });
-}
-
-const label = STATUS_LABELS[job.status];
-const isComplete = job.status === 'complete';
-
-// Locale detection from Accept-Language header
+// Locale detection from Accept-Language header or ?lang= query
+const langParam = Astro.url.searchParams.get('lang');
 const acceptLang = Astro.request.headers.get('Accept-Language') ?? '';
-const isZh = acceptLang.toLowerCase().startsWith('zh');
-const statusLabel = isZh ? label.zh : label.en;
+const isZh = langParam === 'zh' || (!langParam && acceptLang.toLowerCase().startsWith('zh'));
+
+const label = job ? (STATUS_LABELS[job.status] ?? STATUS_LABELS.pending) : STATUS_LABELS.pending;
+const isComplete = job?.status === 'complete';
+const stageIndex = job ? getTrackingStageIndex(job) : 0;
+
+const stageNames = isZh
+  ? ['01 · 已提交', '02 · 规则已同意', '03 · 已确认', '04 · 已排期', '05 · 团队出发', '06 · 服务进行中', '07 · 已完成']
+  : ['01 · Requested', '02 · Terms accepted', '03 · Confirmed', '04 · Scheduled', '05 · Crew dispatched', '06 · In progress', '07 · Completed'];
+
+const statusLabel = job ? stageNames[stageIndex] : (isZh ? '未找到预约' : 'Booking not found');
 
 const serviceLabels: Record<string, { en: string; zh: string }> = {
-  moving:  { en: 'Moving Help',          zh: '搬家服务' },
-  cleanup: { en: 'Clean & Junk Removal', zh: '清洁与垃圾清运' },
-  snow:    { en: 'Snow Clearing',        zh: '铲雪服务' },
-  yard:    { en: 'Yard & Garden',        zh: '庭院养护' },
+  move:    { en: 'Moving & Loading',       zh: '搬家搬运' },
+  moving:  { en: 'Moving Help',            zh: '搬家服务' },
+  junk:    { en: 'Junk & Clutter Removal', zh: '杂物垃圾清理' },
+  clean:   { en: 'Room Cleaning',          zh: '房间清洁' },
+  cleanup: { en: 'Clean & Junk Removal',   zh: '清洁与垃圾清运' },
+  snow:    { en: 'Winter Snow Clearing',   zh: '冬季铲雪' },
+  yard:    { en: 'Four-Season Yard Care',  zh: '庭院四季清洁管理' },
 };
-const serviceLabel = serviceLabels[job.serviceType] ?? { en: job.serviceType, zh: job.serviceType };
+
+function formatServices(rawType: string): string {
+  if (!rawType) return isZh ? 'NEXUS 综合服务' : 'NEXUS Home Service';
+  return rawType
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => {
+      const item = serviceLabels[s];
+      return item ? (isZh ? item.zh : item.en) : s;
+    })
+    .join(' + ');
+}
+
+const serviceDisplay = job ? formatServices(job.serviceType) : '';
 
 function scheduledDisplay(iso: string) {
-  if (!iso) return '';
+  if (!iso) return isZh ? '待确认' : 'Pending confirmation';
   try {
-    return new Date(iso).toLocaleString('en-CA', {
+    return new Date(iso).toLocaleString(isZh ? 'zh-CN' : 'en-CA', {
       month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true,
     });
   } catch { return iso; }
@@ -54,7 +74,7 @@ function scheduledDisplay(iso: string) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>{isZh ? '追踪您的服务 — Nexus Care' : 'Track Your Service — Nexus Care'}</title>
+  <title>{isZh ? '实时进度追踪 — NEXUS MOVING' : 'Live Job Tracking — NEXUS MOVING'}</title>
 
   <!-- Leaflet CSS (free, open-source) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -133,186 +153,277 @@ function scheduledDisplay(iso: string) {
     }
     .complete-title { color: #4ade80; font-size: 1.125rem; font-weight: 700; margin-bottom: 0.25rem; }
     .complete-sub   { color: #9ca3af; font-size: 0.8rem; }
+
+    /* ── 7-Step Pipeline ── */
+    .steps-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: 0.4rem;
+      padding: 0.75rem 1.25rem;
+      background: #0d1a15;
+      border-bottom: 1px solid #1e2e26;
+    }
+    .step-pill {
+      padding: 0.4rem 0.5rem;
+      border-radius: 0.5rem;
+      border-top: 3px solid #263830;
+      background: #07120e;
+      color: #6b7280;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    .step-pill.done {
+      border-top-color: #22c55e;
+      color: #4ade80;
+      background: rgba(34,197,94,0.08);
+    }
+    .step-pill.current {
+      border-top-color: #f47614;
+      color: #ffffff;
+      background: rgba(244,118,20,0.16);
+      font-weight: 800;
+    }
   </style>
 </head>
 
 <body>
-  <header>
-    <div class="logo">NEXUS CARE</div>
+  <header style="display:flex;align-items:center;justify-content:space-between;gap:1rem;">
+    <a href={isZh ? '/zh/' : '/'} class="logo" style="text-decoration:none;color:#f47614;font-size:0.85rem;">
+      NEXUS MOVING · {isZh ? '实时进度追踪' : 'LIVE TRACKING'}
+    </a>
+    <a href={isZh ? '/zh/#tracking' : '/#tracking'} style="color:#9ca3af;font-size:0.75rem;text-decoration:none;font-weight:600;">
+      ← {isZh ? '返回首页进度查询' : 'Back to Home Tracking'}
+    </a>
   </header>
 
-  <!-- Live status bar -->
-  <div class="status-bar">
-    <div class="status-main">
-      <span class="status-icon" id="status-icon">
-        {job.status === 'complete'     ? '✅'
-          : job.status === 'in_progress' ? '🔧'
-          : job.status === 'arrived'     ? '📍'
-          : job.status === 'en_route'    ? '🚛' : '⏳'}
-      </span>
-      <div>
-        <div class="status-text" id="status-text">{statusLabel}</div>
-        <div class="driver-info" id="driver-info">
-          {job.driverName ? `${job.driverName} · ${job.vehicleLabel}` : ''}
+  {!job ? (
+    <div style="max-width:540px;margin:4rem auto;padding:2rem;background:#13131a;border:1px solid #2a2a38;border-radius:1rem;text-align:center;">
+      <div style="font-size:2.5rem;margin-bottom:0.75rem;">🔍</div>
+      <h1 style="font-size:1.25rem;font-weight:800;margin-bottom:0.5rem;">
+        {isZh ? '未找到该预约编号' : 'Booking Reference Not Found'}
+      </h1>
+      <p style="font-size:0.875rem;color:#9ca3af;margin-bottom:1.25rem;line-height:1.5;">
+        {isZh
+          ? `未能找到编号 "${token}" 的有效记录。请核对您的预约编号（如 NZ-1234）或返回首页重新查询。`
+          : `We couldn't find an active booking matching "${token}". Please check your booking number (e.g. NZ-1234) or try again below.`}
+      </p>
+      <form onsubmit="event.preventDefault(); const v = this.querySelector('input').value.trim(); if(v) window.location.href = '/track/' + encodeURIComponent(v) + '/';" style="display:flex;gap:0.5rem;">
+        <input
+          type="text"
+          placeholder={isZh ? '输入预约编号 (如 NZ-1234)' : 'Enter booking number (e.g. NZ-1234)'}
+          style="flex:1;padding:0.75rem 1rem;border-radius:0.65rem;border:1px solid #2a2a38;background:#0a0a0f;color:#fff;font-size:0.875rem;"
+        />
+        <button type="submit" style="padding:0.75rem 1.25rem;border-radius:0.65rem;background:#f47614;color:#fff;font-weight:800;border:none;cursor:pointer;">
+          {isZh ? '查询' : 'Track'}
+        </button>
+      </form>
+      <a href={isZh ? '/zh/#booking' : '/#booking'} style="display:inline-block;margin-top:1.25rem;color:#f47614;font-size:0.8rem;font-weight:700;text-decoration:underline;">
+        {isZh ? '还没有预约？前往提交预约申请 →' : 'Need to book a service? Request a service time →'}
+      </a>
+    </div>
+  ) : (
+    <>
+      <!-- Live status bar -->
+      <div class="status-bar">
+        <div class="status-main">
+          <span class="status-icon" id="status-icon">
+            {job.status === 'complete'     ? '✅'
+              : job.status === 'in_progress' ? '🔧'
+              : job.status === 'arrived'     ? '📍'
+              : job.status === 'en_route'    ? '🚛' : '⏳'}
+          </span>
+          <div>
+            <div class="status-text">
+              <span style="color:#f47614;margin-right:0.4rem;">{job.jobId}</span>
+              <span id="status-text">{statusLabel}</span>
+            </div>
+            <div class="driver-info" id="driver-info">
+              {job.driverName ? `${job.driverName} · ${job.vehicleLabel}` : (isZh ? 'NEXUS 调度中心协调中' : 'NEXUS Central Dispatch')}
+            </div>
+          </div>
+        </div>
+        <div class="update-row">
+          <span class="pulse" id="pulse-dot"></span>
+          <span class="update-text" id="update-text">
+            {job.lat
+              ? (isZh ? 'GPS 信号更新中' : 'Receiving GPS updates')
+              : (isZh ? '等待驾驶员出发并开启实时 GPS 信号…' : 'Waiting for driver GPS signal once dispatched…')}
+          </span>
         </div>
       </div>
-    </div>
-    <div class="update-row">
-      <span class="pulse" id="pulse-dot"></span>
-      <span class="update-text" id="update-text">
-        {job.lat
-          ? (isZh ? 'GPS 信号更新中' : 'Receiving GPS updates')
-          : (isZh ? '等待驾驶员 GPS 信号…' : 'Waiting for driver GPS signal…')}
-      </span>
-    </div>
-  </div>
 
-  <!-- Map -->
-  <div id="map-wrap">
-    <div id="no-gps" class={job.lat ? 'hidden' : ''}>
-      <span>📍</span>
-      <p>{isZh ? '等待 GPS 信号，地图将在驾驶员出发后自动显示。' : 'Map will appear automatically once the driver starts tracking.'}</p>
-    </div>
-    <div id="map"></div>
-  </div>
-
-  <!-- Job details -->
-  <div class="info-panel">
-    <div class="info-row">
-      <span class="info-label">{isZh ? '服务类型' : 'Service'}</span>
-      <span class="info-val">{isZh ? serviceLabel.zh : serviceLabel.en}</span>
-    </div>
-    <div class="info-row">
-      <span class="info-label">{isZh ? '地址' : 'Location'}</span>
-      <span class="info-val">{job.serviceAddress}</span>
-    </div>
-    {job.scheduledAt && (
-      <div class="info-row">
-        <span class="info-label">{isZh ? '预约时间' : 'Scheduled'}</span>
-        <span class="info-val">{scheduledDisplay(job.scheduledAt)}</span>
+      <!-- 7-Step Pipeline Bar -->
+      <div class="steps-bar" id="steps-bar">
+        {stageNames.map((sName, idx) => (
+          <div
+            data-step-idx={String(idx)}
+            class={`step-pill ${idx < stageIndex ? 'done' : idx === stageIndex ? 'current' : ''}`}
+          >
+            {sName}
+          </div>
+        ))}
       </div>
-    )}
-    <div class="info-row">
-      <span class="info-label">{isZh ? '联系我们' : 'Questions?'}</span>
-      <span class="info-val">
-        <a href="tel:+14168463253" style="color:#c8954a;">+1 (416) 846-3253</a>
-      </span>
-    </div>
-  </div>
 
-  {isComplete && (
-    <div class="complete-banner">
-      <div class="complete-title">✅ {isZh ? '服务已完成' : 'Job Complete'}</div>
-      <div class="complete-sub">{isZh ? '感谢您选择 Nexus Care！' : 'Thank you for choosing Nexus Care!'}</div>
-    </div>
+      <!-- Map -->
+      <div id="map-wrap">
+        <div id="no-gps" class={job.lat ? 'hidden' : ''}>
+          <span>📍</span>
+          <p>{isZh ? '等待 GPS 信号，地图将在车队出发后自动显示实时路线。' : 'Live GPS map will appear automatically once your crew is dispatched.'}</p>
+        </div>
+        <div id="map"></div>
+      </div>
+
+      <!-- Job details -->
+      <div class="info-panel">
+        <div class="info-row">
+          <span class="info-label">{isZh ? '预约编号' : 'Booking Reference'}</span>
+          <span class="info-val" style="color:#f47614;">{job.jobId}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{isZh ? '服务类型' : 'Service'}</span>
+          <span class="info-val">{serviceDisplay}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{isZh ? '地址' : 'Location'}</span>
+          <span class="info-val">{job.serviceAddress}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{isZh ? '预约时间' : 'Preferred Time'}</span>
+          <span class="info-val">{scheduledDisplay(job.scheduledAt)}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{isZh ? '联系我们' : 'Dispatch Support'}</span>
+          <span class="info-val">
+            <a href="tel:+14168463253" style="color:#f47614;">+1 (416) 846-3253</a>
+          </span>
+        </div>
+      </div>
+
+      {isComplete && (
+        <div class="complete-banner">
+          <div class="complete-title">✅ {isZh ? '服务已完成' : 'Job Complete'}</div>
+          <div class="complete-sub">{isZh ? '感谢您选择 NEXUS 搬家与家居服务！' : 'Thank you for choosing NEXUS Moving & Home Services!'}</div>
+        </div>
+      )}
+
+      <!-- Leaflet JS (free, open-source) -->
+      <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV/XN/WLs=" crossorigin="" is:inline></script>
+
+      <script define:vars={{ trackToken: job.trackToken, initialLat: job.lat, initialLng: job.lng, isZh, isComplete, stageNames }}>
+        const POLL_MS = 10_000;
+        const STATUS_ICONS = {
+          pending: '⏳', assigned: '⏳', en_route: '🚛',
+          arrived: '📍', in_progress: '🔧', complete: '✅',
+        };
+
+        let map = null;
+        let marker = null;
+        let pollTimer = null;
+
+        function initLeaflet(lat, lng) {
+          if (map) return;
+
+          map = L.map('map', { zoomControl: true, attributionControl: true }).setView([lat, lng], 14);
+
+          L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>',
+            subdomains: 'abcd',
+            maxZoom: 20,
+          }).addTo(map);
+
+          const driverIcon = L.divIcon({
+            className: '',
+            html: `<div style="
+              width:36px; height:36px; border-radius:50%;
+              background:#f47614; border:3px solid #fff;
+              display:flex; align-items:center; justify-content:center;
+              font-size:18px; box-shadow:0 2px 8px rgba(0,0,0,.5);
+            ">🚛</div>`,
+            iconSize: [36, 36],
+            iconAnchor: [18, 18],
+          });
+
+          marker = L.marker([lat, lng], { icon: driverIcon }).addTo(map);
+
+          const noGps = document.getElementById('no-gps');
+          if (noGps) noGps.classList.add('hidden');
+        }
+
+        function moveMarker(lat, lng) {
+          if (!map || !marker) {
+            initLeaflet(lat, lng);
+            return;
+          }
+          marker.setLatLng([lat, lng]);
+          map.panTo([lat, lng], { animate: true, duration: 1 });
+        }
+
+        function updateStepsBar(stageIdx) {
+          document.querySelectorAll('[data-step-idx]').forEach((el) => {
+            const idx = Number(el.getAttribute('data-step-idx'));
+            el.className = 'step-pill' + (idx < stageIdx ? ' done' : idx === stageIdx ? ' current' : '');
+          });
+        }
+
+        async function poll() {
+          try {
+            const res = await fetch(`/api/location/read?t=${encodeURIComponent(trackToken)}`);
+            if (!res.ok) return;
+            const data = await res.json();
+
+            const icon = STATUS_ICONS[data.status] ?? '📍';
+            const statusIconEl = document.getElementById('status-icon');
+            if (statusIconEl) statusIconEl.textContent = icon;
+
+            const sIdx = typeof data.stageIndex === 'number' ? data.stageIndex : 0;
+            const statusTextEl = document.getElementById('status-text');
+            if (statusTextEl) {
+              statusTextEl.textContent = stageNames[sIdx] || (isZh ? data.statusZh : data.statusEn);
+            }
+            updateStepsBar(sIdx);
+
+            if (data.driverName) {
+              const driverInfoEl = document.getElementById('driver-info');
+              if (driverInfoEl) {
+                driverInfoEl.textContent = `${data.driverName}${data.vehicleLabel ? ' · ' + data.vehicleLabel : ''}`;
+              }
+            }
+
+            const dot = document.getElementById('pulse-dot');
+            const updateTxt = document.getElementById('update-text');
+            if (data.lat && data.lng) {
+              const secs = Math.round((Date.now() - new Date(data.lastUpdated).getTime()) / 1000);
+              const stale = secs > 60;
+              if (dot) dot.className = 'pulse' + (stale ? ' stale' : ' active');
+              if (updateTxt) {
+                updateTxt.textContent = isZh
+                  ? `GPS 更新于 ${secs} 秒前`
+                  : `GPS updated ${secs}s ago`;
+              }
+              moveMarker(data.lat, data.lng);
+            }
+
+            if (data.status === 'complete') {
+              clearInterval(pollTimer);
+              if (dot) dot.className = 'pulse stale';
+              if (updateTxt) updateTxt.textContent = isZh ? '服务已完成' : 'Job complete';
+            }
+          } catch { /* silent retry */ }
+        }
+
+        window.addEventListener('load', () => {
+          if (initialLat && initialLng) {
+            initLeaflet(initialLat, initialLng);
+            document.getElementById('pulse-dot')?.classList.add('active');
+          }
+          if (!isComplete) {
+            poll();
+            pollTimer = setInterval(poll, POLL_MS);
+          }
+        });
+      </script>
+    </>
   )}
-
-  <!-- Leaflet JS (free, open-source) -->
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV/XN/WLs=" crossorigin="" is:inline></script>
-
-  <script define:vars={{ trackToken: token, initialLat: job.lat, initialLng: job.lng, isZh, isComplete }}>
-    const POLL_MS = 10_000;
-    const STATUS_ICONS = {
-      pending: '⏳', assigned: '⏳', en_route: '🚛',
-      arrived: '📍', in_progress: '🔧', complete: '✅',
-    };
-
-    let map = null;
-    let marker = null;
-    let pollTimer = null;
-
-    // ── Init Leaflet map ─────────────────────────────────────────────────
-    function initLeaflet(lat, lng) {
-      if (map) return;
-
-      map = L.map('map', { zoomControl: true, attributionControl: true }).setView([lat, lng], 14);
-
-      // CartoDB Dark Matter tiles — free, no API key
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>',
-        subdomains: 'abcd',
-        maxZoom: 20,
-      }).addTo(map);
-
-      // Custom copper driver marker
-      const driverIcon = L.divIcon({
-        className: '',
-        html: `<div style="
-          width:36px; height:36px; border-radius:50%;
-          background:#c8954a; border:3px solid #fff;
-          display:flex; align-items:center; justify-content:center;
-          font-size:18px; box-shadow:0 2px 8px rgba(0,0,0,.5);
-        ">🚛</div>`,
-        iconSize: [36, 36],
-        iconAnchor: [18, 18],
-      });
-
-      marker = L.marker([lat, lng], { icon: driverIcon }).addTo(map);
-
-      // Hide "no GPS" placeholder
-      const noGps = document.getElementById('no-gps');
-      if (noGps) noGps.classList.add('hidden');
-    }
-
-    function moveMarker(lat, lng) {
-      if (!map || !marker) {
-        initLeaflet(lat, lng);
-        return;
-      }
-      marker.setLatLng([lat, lng]);
-      map.panTo([lat, lng], { animate: true, duration: 1 });
-    }
-
-    // ── Poll location API ────────────────────────────────────────────────
-    async function poll() {
-      try {
-        const res = await fetch(`/api/location/read?t=${trackToken}`);
-        if (!res.ok) return;
-        const data = await res.json();
-
-        // Update status bar
-        const icon = STATUS_ICONS[data.status] ?? '📍';
-        document.getElementById('status-icon').textContent = icon;
-        document.getElementById('status-text').textContent = isZh ? data.statusZh : data.statusEn;
-
-        if (data.driverName) {
-          document.getElementById('driver-info').textContent =
-            `${data.driverName}${data.vehicleLabel ? ' · ' + data.vehicleLabel : ''}`;
-        }
-
-        // Update pulse dot and timestamp
-        const dot = document.getElementById('pulse-dot');
-        const updateTxt = document.getElementById('update-text');
-        if (data.lat && data.lng) {
-          const secs = Math.round((Date.now() - new Date(data.lastUpdated).getTime()) / 1000);
-          const stale = secs > 60;
-          dot.className = 'pulse' + (stale ? ' stale' : ' active');
-          updateTxt.textContent = isZh
-            ? `GPS 更新于 ${secs} 秒前`
-            : `GPS updated ${secs}s ago`;
-          moveMarker(data.lat, data.lng);
-        }
-
-        if (data.status === 'complete') {
-          clearInterval(pollTimer);
-          dot.className = 'pulse stale';
-          updateTxt.textContent = isZh ? '服务已完成' : 'Job complete';
-        }
-      } catch { /* silent retry */ }
-    }
-
-    // ── Boot ─────────────────────────────────────────────────────────────
-    window.addEventListener('load', () => {
-      if (initialLat && initialLng) {
-        initLeaflet(initialLat, initialLng);
-        document.getElementById('pulse-dot').classList.add('active');
-      }
-      if (!isComplete) {
-        poll();
-        pollTimer = setInterval(poll, POLL_MS);
-      }
-    });
-  </script>
 </body>
 </html>

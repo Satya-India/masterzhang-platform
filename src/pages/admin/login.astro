@@ -1,62 +1,338 @@
 ---
 /**
- * /admin/login
- * Admin dispatcher login page.
+ * /admin/login — Bilingual (中文 / English) Smart Admin & Staff Login Page
  */
 export const prerender = false;
 
-const hasError = Astro.url.searchParams.get('error') === '1';
+import { getAdminSession } from '@/lib/admin';
+import { getEnv } from '@/lib/cf-env';
+import '@/styles/global.css';
+
+const env = getEnv(Astro.locals);
+const session = getAdminSession(Astro.cookies, Astro.request, env);
+if (session) {
+  return Astro.redirect('/admin/dispatch');
+}
 ---
 
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>登录 / Login — NEXUS Smart Admin</title>
   <meta name="robots" content="noindex, nofollow" />
-  <title>Nexus Care — Dispatcher Login</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #0a0a0f; color: #e2e0d8;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      min-height: 100dvh; display: grid; place-items: center; padding: 1rem;
-    }
-    .card {
-      background: #13131a; border: 1px solid #2a2a38; border-radius: 1.5rem;
-      padding: 2.5rem; width: 100%; max-width: 380px;
-    }
-    .logo { color: #c8954a; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 1.5rem; }
-    h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.375rem; }
-    p { color: #9ca3af; font-size: 0.875rem; margin-bottom: 2rem; }
-    label { display: block; font-size: 0.8rem; font-weight: 600; color: #9ca3af; margin-bottom: 0.375rem; }
-    input {
-      width: 100%; padding: 0.75rem 1rem; border-radius: 0.75rem;
-      background: #1a1a24; border: 1px solid #2a2a38; color: #e2e0d8;
-      font-size: 1rem;
-    }
-    input:focus { outline: 2px solid #c8954a; border-color: transparent; }
-    button {
-      width: 100%; padding: 0.875rem; border-radius: 0.875rem; margin-top: 1.25rem;
-      background: #c8954a; color: #000; font-size: 1rem; font-weight: 700;
-      border: none; cursor: pointer;
-    }
-    button:hover { background: #d4a45e; }
-    .error { color: #f87171; font-size: 0.875rem; margin-top: 0.75rem; text-align: center; }
-  </style>
 </head>
-<body>
-  <div class="card">
-    <div class="logo">NEXUS CARE · Admin</div>
-    <h1>Dispatcher Login</h1>
-    <p>Enter the admin password to access the dispatch dashboard.</p>
+<body class="min-h-screen bg-[#0b1512] text-slate-100 flex flex-col items-center justify-center p-4 selection:bg-orange-500 selection:text-white">
 
-    <form method="POST" action="/api/admin/login">
-      <label for="password">Password</label>
-      <input type="password" id="password" name="password" autocomplete="current-password" required autofocus />
-      <button type="submit">Sign In →</button>
-      {hasError && <p class="error">Incorrect password — try again.</p>}
-    </form>
+  <!-- Background ambient glow -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden">
+    <div class="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-emerald-600/15 blur-3xl"></div>
+    <div class="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-orange-500/15 blur-3xl"></div>
   </div>
+
+  <!-- Top Right Language Switcher -->
+  <div class="fixed top-4 right-4 z-30">
+    <button
+      type="button"
+      id="lang-toggle-btn"
+      class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#11201b] hover:bg-[#172b24] border border-emerald-500/30 text-xs font-bold text-white shadow-lg cursor-pointer transition-all"
+    >
+      <span>🌐</span>
+      <span id="lang-label-zh" class="text-orange-400">中文</span>
+      <span class="text-slate-500">/</span>
+      <span id="lang-label-en" class="text-slate-400">EN</span>
+    </button>
+  </div>
+
+  <div class="relative z-10 w-full max-w-md">
+    <!-- Brand Header -->
+    <div class="text-center mb-7">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-orange-500/20 border border-emerald-500/30 mb-4 shadow-lg">
+        <span class="text-3xl">🚚</span>
+      </div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-semibold mb-2">
+        <span data-i18n data-zh="🤖 已支持 Telegram 机器人联动 · 多角色权限" data-en="🤖 Telegram Bot Linked · Multi-Role Access">
+          🤖 已支持 Telegram 机器人联动 · 多角色权限
+        </span>
+      </div>
+      <h1
+        class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white"
+        data-i18n
+        data-zh="NEXUS 智能管理后台"
+        data-en="NEXUS Smart Admin Panel"
+      >
+        NEXUS 智能管理后台
+      </h1>
+      <p
+        class="text-sm text-slate-400 mt-1"
+        data-i18n
+        data-zh="张师傅安家服务平台 · 订单调度 · 车队定位 · 员工系统"
+        data-en="Master Zhang Home Services · Dispatch · Live GPS · Staff Access"
+      >
+        张师傅安家服务平台 · 订单调度 · 车队定位 · 员工系统
+      </p>
+    </div>
+
+    <!-- Login Card -->
+    <div class="bg-[#11201b]/95 backdrop-blur-xl border border-emerald-500/20 rounded-2xl p-6 sm:p-7 shadow-2xl">
+      <!-- Role Mode Switcher -->
+      <div class="grid grid-cols-2 gap-2 p-1 bg-[#0b1512] rounded-xl border border-white/10 mb-6">
+        <button
+          type="button"
+          id="tab-admin"
+          class="py-2.5 px-3 rounded-lg text-sm font-bold transition-all bg-orange-500 text-white shadow cursor-pointer"
+          data-i18n
+          data-zh="👑 管理员登录"
+          data-en="👑 Admin Login"
+        >
+          👑 管理员登录
+        </button>
+        <button
+          type="button"
+          id="tab-staff"
+          class="py-2.5 px-3 rounded-lg text-sm font-bold transition-all text-slate-400 hover:text-white cursor-pointer"
+          data-i18n
+          data-zh="🚚 员工 / 车队登录"
+          data-en="🚚 Staff / Crew Login"
+        >
+          🚚 员工 / 车队登录
+        </button>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <!-- Username Field (shown in Staff mode) -->
+        <div id="username-group" class="hidden">
+          <label
+            for="username"
+            class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5"
+            data-i18n
+            data-zh="员工账号 / 车队编号 (Staff ID)"
+            data-en="Employee Username / Crew ID"
+          >
+            员工账号 / 车队编号 (Staff ID)
+          </label>
+          <input
+            type="text"
+            id="username"
+            name="username"
+            autocomplete="username"
+            placeholder="例如：001、002、003 或 dispatch"
+            data-placeholder-zh="例如：001、002、003 或 dispatch"
+            data-placeholder-en="e.g. 001, 002, 003 or dispatch"
+            class="w-full bg-[#0b1512] border border-white/15 focus:border-orange-500 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none text-sm transition-colors"
+          />
+          <p class="text-[11px] text-slate-400 mt-1.5">
+            <span
+              data-i18n
+              data-zh="💡 默认车队账号：001 (张师傅)、002 (李师傅)、003 (王师傅)、dispatch (调度员)"
+              data-en="💡 Default IDs: 001 (Master Zhang), 002 (Master Li), 003 (Master Wang), dispatch (Dispatcher)"
+            >
+              💡 默认车队账号：001 (张师傅)、002 (李师傅)、003 (王师傅)、dispatch (调度员)
+            </span>
+          </p>
+        </div>
+
+        <!-- Password / PIN Field -->
+        <div>
+          <label
+            id="password-label"
+            for="password"
+            class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5"
+          >
+            管理员密码 (Admin Password)
+          </label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            required
+            autocomplete="current-password"
+            placeholder="请输入管理员密码..."
+            class="w-full bg-[#0b1512] border border-white/15 focus:border-orange-500 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none text-sm transition-colors"
+          />
+        </div>
+
+        <p id="error-msg" class="text-red-400 text-xs font-medium bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 hidden"></p>
+
+        <button
+          type="submit"
+          id="submit-btn"
+          class="w-full py-3.5 px-6 rounded-xl font-bold text-white bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 transition-all text-sm cursor-pointer shadow-lg shadow-orange-500/20"
+          data-i18n
+          data-zh="立即登录智能后台 →"
+          data-en="Sign In to Smart Admin →"
+        >
+          立即登录智能后台 →
+        </button>
+      </form>
+
+      <!-- Role Explanation Box -->
+      <div class="mt-6 pt-5 border-t border-white/10 space-y-2 text-xs text-slate-400">
+        <div class="flex items-start gap-2">
+          <span class="text-orange-400 font-bold shrink-0" data-i18n data-zh="👑 总管理员：" data-en="👑 Boss Admin:">👑 总管理员：</span>
+          <span
+            data-i18n
+            data-zh="拥有最高权限，可管理所有订单、设置 Telegram 机器人、创建和分配员工账号。"
+            data-en="Full access to manage all orders, configure the Telegram Bot, and create/manage employee logins."
+          >
+            拥有最高权限，可管理所有订单、设置 Telegram 机器人、创建和分配员工账号。
+          </span>
+        </div>
+        <div class="flex items-start gap-2">
+          <span class="text-emerald-400 font-bold shrink-0" data-i18n data-zh="🚚 员工/车队：" data-en="🚚 Staff / Crew:">🚚 员工/车队：</span>
+          <span
+            data-i18n
+            data-zh="使用管理员分配的工号与 PIN 码登录，查看指派订单、一键更新进度并开启实时 GPS 定位。"
+            data-en="Log in with assigned Staff ID & PIN to view assigned jobs, update stages, and share live GPS."
+          >
+            使用管理员分配的工号与 PIN 码登录，查看指派订单、一键更新进度并开启实时 GPS 定位。
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Link -->
+    <div class="text-center mt-6 flex items-center justify-center gap-4 text-xs text-slate-500">
+      <a
+        href="/"
+        class="hover:text-emerald-400 transition-colors"
+        data-i18n
+        data-zh="← 返回官方网站首页"
+        data-en="← Back to Main Website"
+      >
+        ← 返回官方网站首页
+      </a>
+      <span>·</span>
+      <a
+        href="/track/lookup"
+        class="hover:text-emerald-400 transition-colors"
+        data-i18n
+        data-zh="客户订单追踪查询"
+        data-en="Customer Order Lookup"
+      >
+        客户订单追踪查询
+      </a>
+    </div>
+  </div>
+
+  <script>
+    const tabAdmin = document.getElementById('tab-admin') as HTMLButtonElement;
+    const tabStaff = document.getElementById('tab-staff') as HTMLButtonElement;
+    const usernameGroup = document.getElementById('username-group') as HTMLElement;
+    const usernameInput = document.getElementById('username') as HTMLInputElement;
+    const passwordLabel = document.getElementById('password-label') as HTMLElement;
+    const passwordInput = document.getElementById('password') as HTMLInputElement;
+    const form = document.getElementById('login-form') as HTMLFormElement;
+    const errEl = document.getElementById('error-msg') as HTMLElement;
+    const btn = document.getElementById('submit-btn') as HTMLButtonElement;
+    const langToggleBtn = document.getElementById('lang-toggle-btn') as HTMLButtonElement;
+    const langLabelZh = document.getElementById('lang-label-zh') as HTMLElement;
+    const langLabelEn = document.getElementById('lang-label-en') as HTMLElement;
+
+    let mode: 'admin' | 'staff' = 'admin';
+    let lang: 'zh' | 'en' = (localStorage.getItem('mz_admin_lang') as 'zh' | 'en') || 'zh';
+
+    function updateFieldLabels() {
+      if (mode === 'admin') {
+        passwordLabel.textContent = lang === 'en' ? 'Admin Password' : '管理员密码 (Admin Password)';
+        passwordInput.placeholder = lang === 'en' ? 'Enter admin password...' : '请输入管理员密码...';
+      } else {
+        passwordLabel.textContent = lang === 'en' ? 'Staff Password / PIN' : '员工密码 / PIN 码 (Staff PIN)';
+        passwordInput.placeholder = lang === 'en' ? 'Enter your staff PIN...' : '请输入您的员工 PIN 码...';
+      }
+      usernameInput.placeholder =
+        lang === 'en'
+          ? usernameInput.dataset.placeholderEn || 'e.g. 001, 002, 003 or dispatch'
+          : usernameInput.dataset.placeholderZh || '例如：001、002、003 或 dispatch';
+    }
+
+    function applyLang(nextLang: 'zh' | 'en') {
+      lang = nextLang;
+      localStorage.setItem('mz_admin_lang', lang);
+      document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+
+      if (lang === 'en') {
+        langLabelEn.className = 'text-orange-400 font-extrabold';
+        langLabelZh.className = 'text-slate-400';
+      } else {
+        langLabelZh.className = 'text-orange-400 font-extrabold';
+        langLabelEn.className = 'text-slate-400';
+      }
+
+      document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+        const val = lang === 'en' ? el.dataset.en : el.dataset.zh;
+        if (val) el.textContent = val;
+      });
+
+      updateFieldLabels();
+    }
+
+    function setMode(nextMode: 'admin' | 'staff') {
+      mode = nextMode;
+      errEl.classList.add('hidden');
+      if (mode === 'admin') {
+        tabAdmin.className = 'py-2.5 px-3 rounded-lg text-sm font-bold transition-all bg-orange-500 text-white shadow cursor-pointer';
+        tabStaff.className = 'py-2.5 px-3 rounded-lg text-sm font-bold transition-all text-slate-400 hover:text-white cursor-pointer';
+        usernameGroup.classList.add('hidden');
+        usernameInput.value = 'admin';
+        updateFieldLabels();
+        passwordInput.focus();
+      } else {
+        tabStaff.className = 'py-2.5 px-3 rounded-lg text-sm font-bold transition-all bg-emerald-600 text-white shadow cursor-pointer';
+        tabAdmin.className = 'py-2.5 px-3 rounded-lg text-sm font-bold transition-all text-slate-400 hover:text-white cursor-pointer';
+        usernameGroup.classList.remove('hidden');
+        if (usernameInput.value === 'admin') usernameInput.value = '';
+        updateFieldLabels();
+        usernameInput.focus();
+      }
+    }
+
+    langToggleBtn.addEventListener('click', () => {
+      applyLang(lang === 'zh' ? 'en' : 'zh');
+    });
+
+    tabAdmin.addEventListener('click', () => setMode('admin'));
+    tabStaff.addEventListener('click', () => setMode('staff'));
+
+    // Initialize saved language
+    applyLang(lang);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = lang === 'en' ? 'Verifying credentials…' : '正在验证身份…';
+
+      const username = mode === 'admin' ? 'admin' : usernameInput.value.trim();
+      const password = passwordInput.value;
+
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          btn.textContent = lang === 'en' ? '✅ Signed in! Redirecting…' : '✅ 登录成功，正在进入后台…';
+          window.location.href = '/admin/dispatch';
+        } else {
+          errEl.textContent =
+            lang === 'en'
+              ? 'Invalid username or password/PIN. Please try again.'
+              : data.error || '账号或密码错误，请核对后重试。';
+          errEl.classList.remove('hidden');
+          btn.disabled = false;
+          btn.textContent = lang === 'en' ? 'Sign In to Smart Admin →' : '立即登录智能后台 →';
+        }
+      } catch {
+        errEl.textContent = lang === 'en' ? 'Network error. Please try again.' : '网络连接异常，请稍后重试。';
+        errEl.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = lang === 'en' ? 'Sign In to Smart Admin →' : '立即登录智能后台 →';
+      }
+    });
+  </script>
 </body>
 </html>

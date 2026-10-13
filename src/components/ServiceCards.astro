@@ -1,64 +1,351 @@
 ---
-import type { Locale, Dict } from '@/lib/i18n';
-import { getDict } from '@/lib/i18n';
+import type { Locale } from '@/lib/i18n';
 
 interface Props {
   locale: Locale;
 }
 
 const { locale } = Astro.props;
-const t: Dict = getDict(locale);
+const isZh = locale === 'zh';
+const base = isZh ? '/zh' : '';
 
-/* Static line-art glyphs per vertical — zero image weight, zero CLS */
-const glyphs: Record<string, string> = {
-  moving:
-    'M3 7h11v9H3zM14 10h3.5l2.5 2.5V16h-6v-6zM7 18.5a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0zm12 0a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0z',
-  /** Broom/sweep — represents combined move-in/out clean + junk haul-away */
-  cleanup:
-    'M12 3v6m0 0-5 5a3.5 3.5 0 0 0 5 5l5-5-5-5zM4 21h16',
-  snow:
-    'M12 2v20M4 6l16 12M20 6 4 18M12 6l-2.5 3L12 12l2.5-3L12 6zm0 12-2.5-3L12 12l2.5 3L12 18z',
-  yard:
-    'M12 21V9m0 0c0-3 2-5.5 5-6-.4 3-2 5-5 6zm0 0c0-3-2-5.5-5-6 .4 3 2 5 5 6zM6 21h12',
-};
+const jumpItems = [
+  { href: `${base}/#platform`, label: isZh ? '首页' : 'Home' },
+  { href: `${base}/#addons`, label: isZh ? '服务项目' : 'Services' },
+  { href: `${base}/#packages`, label: isZh ? '选择套餐' : 'Choose a bundle' },
+  { href: `${base}/#booking`, label: isZh ? '预约' : 'Booking' },
+  { href: `${base}/#agreement`, label: isZh ? '规则条款' : 'Terms' },
+  { href: `${base}/#tracking`, label: isZh ? '进度' : 'Tracking' },
+  { href: `${base}/#partners`, label: isZh ? '商务合作' : 'Partnerships' },
+  { href: `${base}/#stories`, label: isZh ? '搬家有道' : 'Moving Notes' },
+];
+
+const agreementTerms = isZh
+  ? [
+      '服务项目、参考价格与日期以本页预约摘要为基础；参考估价不是最终固定报价。',
+      '实际地址、物品、工作量、停车、楼梯、电梯及处置要求核对后，商家会确认最终价格与服务时间；未确认前不收取费用。',
+      '双方应在开工前确认加价项目、取消与改期安排、物品保护及责任范围；危险品和未列明特殊物品不包含在服务内。',
+      '勾选同意用于记录客户已阅读规则条款。商家确认后的最终价格与安排仍须双方认可。',
+    ]
+  : [
+      'Services, planning price and date follow this booking summary. The estimate is not a final fixed quote.',
+      'After checking addresses, items, workload, parking, stairs, elevators and disposal needs, the operator confirms final price and timing. No payment is taken before confirmation.',
+      'Before work begins, both parties confirm any extras, cancellation or rescheduling, item protection and liability scope. Hazardous and unlisted special items are excluded.',
+      'Your consent records that you have read these terms. Both parties must still accept the final price and arrangements after operator confirmation.',
+    ];
+
+const projects = [
+  {
+    key: 'move',
+    symbol: '▣',
+    symbolClass: 'text-sky-400 bg-sky-500/15 border-sky-500/30',
+    img: '/nexus-team-hero.webp',
+    title: isZh ? '搬家搬运' : 'Moving & loading',
+    intro: isZh
+      ? '住宅搬迁与同城搬运。可选小型面包车配 1 人，或货车配 2–4 人。'
+      : 'Home moves with a small van and one mover, or a box truck with 2–4 movers.',
+    isMove: true,
+    rate: isZh
+      ? '面包车 + 1 人 $60/小时；货车 + 2 / 3 / 4 人 $100 / $145 / $190 每小时。最低 2 小时作业，另加至少 1 小时空车费（含油费）。'
+      : 'Van + 1 mover $60/hr; box truck + 2 / 3 / 4 movers $100 / $145 / $190/hr. Minimum 2 work hours plus at least 1 travel hour including fuel.',
+    included: isZh
+      ? ['货物与家具基础打包、装车、运输及卸车', '贵重物品防护（请预先提供清单）；推车、绑带及基础搬运工具']
+      : ['Basic packing of goods and furniture, loading, transport and unloading', 'Protection for declared valuables; dollies, straps and standard moving tools'],
+    extras: isZh
+      ? '空车费按所选小时计；钢琴、跑步机、健身器材和冰箱按特殊物品表加价，专用包装材料、复杂楼梯及拆装另核。'
+      : 'Selected empty-truck travel hours are charged at the crew rate; listed special items add $100 or $50. Specialty packing materials, complex stairs and disassembly need review.',
+    steps: isZh ? '物品与地址确认 → 车辆排期 → 装卸运送' : 'Confirm items and addresses → schedule vehicle → load and deliver',
+  },
+  {
+    key: 'junk',
+    symbol: '↗',
+    symbolClass: 'text-amber-400 bg-amber-500/15 border-amber-500/30',
+    img: '/services/junk.jpg',
+    title: isZh ? '杂物垃圾清理' : 'Junk & clutter removal',
+    intro: isZh
+      ? '旧家具、生活杂物和可回收物清运，皮卡与拖斗灵活派车。'
+      : 'Furniture and household removal with a pickup and utility trailer.',
+    isMove: false,
+    rate: isZh ? '约 ¼ 至整拖斗 $190–$590 起。' : 'About ¼ to a full trailer from $190–$590.',
+    included: isZh
+      ? ['现场搬运、装车与一般杂物处置', '按预计装载量估算']
+      : ['Carrying, loading and ordinary household disposal', 'Volume-based planning estimate'],
+    extras: isZh
+      ? '楼梯、床垫、家电和特殊处置另计；危险品不承接。'
+      : 'Stairs, mattresses, appliances and special disposal are extra; hazardous materials excluded.',
+    steps: isZh ? '物品照片与体积确认 → 装车 → 合规处置' : 'Confirm photos and volume → load → appropriate disposal',
+  },
+  {
+    key: 'clean',
+    symbol: '✦',
+    symbolClass: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30',
+    img: '/services/clean.jpg',
+    title: isZh ? '房间清洁' : 'Room cleaning',
+    intro: isZh
+      ? '住宅房间与厨房、浴室清洁，适合日常整理与搬后交接。'
+      : 'Room, kitchen and bathroom cleaning for home upkeep or after a move.',
+    isMove: false,
+    rate: isZh
+      ? '按面积 $230–$530 起；烤箱、冰箱和柜内可加选。'
+      : 'From $230–$530 by area; oven, fridge and cabinet interiors are optional.',
+    included: isZh
+      ? ['厨房、浴室、地面和可触及表面', '按面积估算基础深度清洁']
+      : ['Kitchen, bathrooms, floors and reachable surfaces', 'Basic deep clean priced by area'],
+    extras: isZh
+      ? '严重污渍、装修残留、高处或特殊材料需另核。'
+      : 'Heavy staining, renovation dust, high access and specialty surfaces need review.',
+    steps: isZh ? '面积与状态确认 → 清洁范围确认 → 完成检查' : 'Confirm area and condition → agree scope → final check',
+  },
+  {
+    key: 'yard',
+    symbol: '♣',
+    symbolClass: 'text-lime-400 bg-lime-500/15 border-lime-500/30',
+    img: '/services/yard.jpg',
+    title: isZh ? '庭院四季清洁管理' : 'Four-season yard care',
+    intro: isZh
+      ? '春季清理、夏季除草、秋季落叶与冬季庭院杂物整理。'
+      : 'Spring cleanup, summer weeding, fall leaves and winter yard debris tidy-up.',
+    isMove: false,
+    rate: isZh ? '小 / 中 / 大型后院 $150 / $260 / $380 起。' : 'Small / medium / large yard from $150 / $260 / $380.',
+    included: isZh
+      ? ['季节性落叶、杂草与庭院整理', '按后院大小估算']
+      : ['Seasonal leaves, weeding and yard tidy-up', 'Planning estimate by yard size'],
+    extras: isZh
+      ? '绿化废料外运、树木修剪和特殊工程另核。'
+      : 'Green-waste haul-away, tree work and special projects need review.',
+    steps: isZh ? '现场范围确认 → 整理作业 → 收尾检查' : 'Confirm site scope → perform work → final tidy',
+  },
+  {
+    key: 'snow',
+    symbol: '❄',
+    symbolClass: 'text-cyan-400 bg-cyan-500/15 border-cyan-500/30',
+    img: '/services/snow.jpg',
+    title: isZh ? '冬天铲雪' : 'Winter snow clearing',
+    intro: isZh
+      ? '冬季车道按次清雪，可加门前步道。'
+      : 'Per-visit driveway snow clearing, with an optional walkway.',
+    isMove: false,
+    rate: isZh ? '1 / 2 / 3 车位 $55 / $75 / $95 起。' : '1 / 2 / 3-car driveway from $55 / $75 / $95.',
+    included: isZh
+      ? ['所选车道大小的基础清雪', '15 cm 内常规积雪']
+      : ['Clearing the selected driveway size', 'Regular snowfall up to 15 cm'],
+    extras: isZh
+      ? '较深积雪、结冰、盐料及大型场地另核。'
+      : 'Deep snow, ice, salt and larger properties need review.',
+    steps: isZh ? '降雪与现场确认 → 排期 → 清雪完成' : 'Check snowfall and access → schedule → clear',
+  },
+];
 ---
 
-<section id="services" class="relative border-b border-ink-800/60 py-24" aria-labelledby="services-heading">
+<!-- Jump Navigation Pills -->
+<nav
+  id="jump"
+  aria-label={isZh ? '页面章节快捷导航' : 'Section jump navigation'}
+  class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 flex flex-wrap gap-2 overflow-x-auto"
+>
+  {
+    jumpItems.map((item) => (
+      <a
+        href={item.href}
+        class="rounded-full border border-ink-700 bg-ink-900 px-3.5 py-2 text-xs font-bold text-ink-200 hover:border-orange-500 hover:text-orange-400 transition-colors whitespace-nowrap"
+      >
+        {item.label}
+      </a>
+    ))
+  }
+</nav>
+
+<!-- Expandable Service Projects (#addons) -->
+<section id="addons" class="py-14 border-b border-ink-800/60 scroll-mt-20" aria-labelledby="addons-heading">
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-    <div class="max-w-2xl" data-reveal>
-      <p class="text-xs font-semibold uppercase tracking-[0.25em] text-copper-400">{t.services.eyebrow}</p>
-      <h2 id="services-heading" class="font-expanded mt-4 text-3xl font-bold text-ink-100 sm:text-5xl">
-        {t.services.title}
+    <div class="max-w-3xl">
+      <h2 id="addons-heading" class="font-expanded text-3xl font-extrabold text-ink-100 sm:text-4xl">
+        {isZh ? '服务项目' : 'Services'}
       </h2>
-      <p class="mt-4 text-lg text-ink-300">{t.services.sub}</p>
+      <p class="mt-2.5 text-base sm:text-[16px] text-ink-300 leading-relaxed">
+        {isZh
+          ? '点击项目卡片查看详情；选择后可在框内填写在线预估及预约意向时间。'
+          : 'Click anywhere on a service card to see details, then select it to estimate and choose a preferred time.'}
+      </p>
     </div>
 
-    <!-- 4 equal cards: 1 col mobile → 2 col tablet → 4 col desktop -->
-    <div class="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4" data-stagger>
+    <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-5">
       {
-        t.services.items.map((s) => (
-          <article class="edge-glow edge-glow-hover group relative flex flex-col rounded-2xl border border-ink-700/60 bg-gradient-to-b from-ink-850 to-ink-900 p-7">
-            <div class="flex size-14 shrink-0 items-center justify-center rounded-xl border border-copper-500/30 bg-ink-950">
-              <svg viewBox="0 0 24 24" class="size-7 text-copper-400" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d={glyphs[s.id]} />
-              </svg>
-            </div>
-            <div class="mt-5 flex-1">
-              <h3 class="font-expanded text-xl font-bold text-ink-100">{s.title}</h3>
-              <p class="mt-2 text-sm font-semibold uppercase tracking-wider text-copper-400">{s.price}</p>
-              <p class="mt-3 text-sm leading-relaxed text-ink-400">{s.desc}</p>
-              <a
-                href="#estimator"
-                class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-copper-300 transition-colors hover:text-copper-200"
-                data-service={s.id}
+        projects.map((p) => (
+          <details
+            id={`project-${p.key}`}
+            data-project-card={p.key}
+            class="group rounded-2xl border border-ink-700/60 bg-ink-900 overflow-hidden shadow-sm transition-all open:md:col-span-2 open:border-orange-500/70"
+          >
+            <summary class="cursor-pointer list-none select-none">
+              <div class="h-44 group-open:h-60 w-full overflow-hidden bg-ink-950 transition-all">
+                <img
+                  src={p.img}
+                  alt={p.title}
+                  class="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                  loading="lazy"
+                />
+              </div>
+
+              <div class="p-5 pb-3 flex items-start gap-3.5">
+                <span
+                  class:list={[
+                    'grid size-10 shrink-0 place-items-center rounded-xl border font-extrabold text-xl',
+                    p.symbolClass,
+                  ]}
+                  aria-hidden="true"
+                >
+                  {p.symbol}
+                </span>
+                <div class="flex-1">
+                  <h3 class="text-xl font-bold text-ink-100 flex flex-wrap items-center gap-2">
+                    <span>{p.title}</span>
+                    <span
+                      data-selected-badge={p.key}
+                      class="hidden rounded-full bg-[#e7f5ef] border border-[#b8dfd0] px-2.5 py-0.5 text-xs font-extrabold text-[#176b52]"
+                    >
+                      {isZh ? '已选择' : 'Selected'}
+                    </span>
+                  </h3>
+                  <p class="mt-1 text-sm text-ink-300 leading-relaxed">{p.intro}</p>
+                </div>
+              </div>
+
+              <div class="px-5 pb-5 pt-1">
+                <span class="flex items-center justify-between rounded-xl border border-ink-700 bg-ink-950/70 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#0c5640] group-hover:border-orange-500/60 transition-colors">
+                  <span class="group-open:hidden">{isZh ? '查看详情' : 'View details'}</span>
+                  <span class="hidden group-open:inline">{isZh ? '收起详情' : 'Close details'}</span>
+                  <span class="text-base leading-none group-open:hidden">+</span>
+                  <span class="text-base leading-none hidden group-open:inline">−</span>
+                </span>
+              </div>
+            </summary>
+
+            <div class="border-t border-ink-800 p-5 sm:p-6 bg-ink-950/40">
+              <div class="grid gap-4 md:grid-cols-3">
+                <!-- Col 1: Rate Sheet -->
+                <div class="rounded-xl border border-ink-800 bg-ink-900 p-4">
+                  <h4 class="text-sm font-bold text-[#f47614] mb-2.5">
+                    {isZh ? '参考报价单' : 'Planning rate sheet'}
+                  </h4>
+                  {p.isMove ? (
+                    <div class="space-y-2.5 text-sm">
+                      <div class="border-b border-ink-800 pb-2">
+                        <span class="text-xs text-ink-400 block">
+                          {isZh ? '小型面包车 + 1 人' : 'Small van + 1 mover'}
+                        </span>
+                        <strong class="text-base font-extrabold text-ink-100">
+                          $60 / {isZh ? '小时' : 'hour'}
+                        </strong>
+                      </div>
+                      <div class="border-b border-ink-800 pb-2">
+                        <span class="text-xs text-ink-400 block">
+                          {isZh ? '货车 + 2 / 3 / 4 人' : 'Box truck + 2 / 3 / 4 movers'}
+                        </span>
+                        <strong class="text-base font-extrabold text-ink-100">
+                          $100 / $145 / $190 {isZh ? '每小时' : 'per hour'}
+                        </strong>
+                      </div>
+                      <p class="text-xs text-ink-300 leading-relaxed">
+                        {isZh
+                          ? '最低 2 小时作业，另加至少 1 小时空车费（含油费）。'
+                          : 'Minimum 2 work hours plus at least 1 empty-truck travel hour (fuel included).'}
+                      </p>
+                    </div>
+                  ) : (
+                    <strong class="text-sm font-bold text-ink-100 leading-relaxed block">
+                      {p.rate}
+                    </strong>
+                  )}
+                </div>
+
+                <!-- Col 2: Included -->
+                <div class="rounded-xl border border-ink-800 bg-ink-900 p-4">
+                  <h4 class="text-sm font-bold text-[#f47614] mb-2.5">
+                    {isZh ? '服务包含' : 'Included'}
+                  </h4>
+                  <ul class="list-disc list-inside space-y-1.5 text-sm text-ink-300 leading-relaxed">
+                    {p.included.map((inc) => (
+                      <li>{inc}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <!-- Col 3: Notes -->
+                <div class="rounded-xl border border-ink-800 bg-ink-900 p-4">
+                  <h4 class="text-sm font-bold text-[#f47614] mb-2.5">
+                    {isZh ? '注意事项' : 'Before booking'}
+                  </h4>
+                  <p class="text-sm text-ink-300 leading-relaxed">{p.extras}</p>
+                </div>
+              </div>
+
+              <p class="mt-4 text-sm text-ink-200">
+                <b class="text-[#f47614]">{isZh ? '安排流程' : 'How it works'}:</b> {p.steps}
+              </p>
+              <p class="mt-1 text-xs text-ink-400">
+                {isZh
+                  ? '预约后可确认同意规则条款；服务价格和时间仍需最终确认。'
+                  : 'Review and agree to the terms after booking; final pricing and timing still require confirmation.'}
+              </p>
+
+              <!-- Inline Contract Preview (toggled by Terms & rules button) -->
+              <div
+                data-contract-preview={p.key}
+                class="hidden mt-4 rounded-xl border border-ink-700 bg-ink-900 p-4 text-sm text-ink-300 space-y-2"
               >
-                {locale === 'zh' ? '获取报价 →' : 'Get a quote →'}
-              </a>
+                <h4 class="font-bold text-[#f47614]">
+                  {isZh ? '规则条款预览' : 'Terms preview'} · {p.title}
+                </h4>
+                <p>{p.included.join('；')}</p>
+                <p>{p.extras}</p>
+                {agreementTerms.map((term, idx) => (
+                  <p>
+                    {idx + 1}. {term}
+                  </p>
+                ))}
+                <button
+                  type="button"
+                  data-service-book={p.key}
+                  class="mt-2 rounded-lg bg-[#ffd23f] hover:bg-[#ffc61a] px-3.5 py-2 text-xs font-extrabold text-[#1f2c26] transition-colors cursor-pointer"
+                >
+                  {isZh ? '预约' : 'Book'}
+                </button>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="mt-4 flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  data-service-quote={p.key}
+                  data-label-add={isZh ? '选择并估价' : 'Select & estimate'}
+                  data-label-remove={isZh ? '从方案移除' : 'Remove from plan'}
+                  class="rounded-xl bg-[#064b36] hover:bg-[#086347] px-4 py-2.5 text-xs sm:text-sm font-bold text-white transition-colors cursor-pointer"
+                >
+                  {isZh ? '选择并估价' : 'Select & estimate'}
+                </button>
+                <button
+                  type="button"
+                  data-service-book={p.key}
+                  class="rounded-xl bg-[#ffd23f] hover:bg-[#ffc61a] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-[#1f2c26] transition-colors cursor-pointer"
+                >
+                  {isZh ? '预约' : 'Book'}
+                </button>
+                <button
+                  type="button"
+                  data-service-agreement={p.key}
+                  class="rounded-xl border-2 border-ink-700 bg-ink-950 hover:border-[#f47614] px-4 py-2.5 text-xs sm:text-sm font-bold text-ink-100 transition-colors cursor-pointer"
+                >
+                  {isZh ? '规则条款' : 'Terms & rules'}
+                </button>
+              </div>
+
+              <!-- Slot where #estimateWorkspace mounts when this service is selected -->
+              <div data-estimate-slot={p.key} class="hidden mt-6"></div>
             </div>
-          </article>
+          </details>
         ))
       }
     </div>
   </div>
 </section>
-

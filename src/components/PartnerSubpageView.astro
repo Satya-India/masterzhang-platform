@@ -1,0 +1,271 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { type Locale } from '@/lib/i18n';
+
+interface Props {
+  locale: Locale;
+  partnerId: string;
+}
+
+const { locale, partnerId } = Astro.props;
+const isZh = locale === 'zh';
+const basePath = isZh ? '/zh' : '';
+
+const title = isZh ? '合作伙伴｜Jack Zhang' : 'Partner | Jack Zhang';
+const shareUrl = `https://nexusmoving.ca/partner/${partnerId}`;
+const qrSrc = `/qr/partner-jack-zhang.svg`;
+const bookingHref = `${basePath}/?partner=${partnerId}#addons`;
+
+const detailItems = isZh
+  ? [
+      ['伙伴身份与介绍', 'Jack Zhang · 住宅买卖与交房协调'],
+      ['服务区域', '多伦多、密西沙加、怡陶碧谷及万锦'],
+      ['服务衔接', '交房搬家、杂物清理、搬后清洁与庭院整理'],
+      ['推荐归属', '通过此链接提交的预约将自动关联本合作伙伴']
+    ]
+  : [
+      ['Partner profile', 'Jack Zhang · Residential sales & handover coordination'],
+      ['Service area', 'Toronto, Mississauga, Etobicoke & Markham'],
+      ['Coordinated services', 'Moving, clutter removal, move-out cleaning & yard care'],
+      ['Referral attribution', 'Requests through this link automatically record this partner']
+    ];
+
+const services = isZh
+  ? ['搬家搬运', '杂物垃圾清理', '房间清洁', '庭院四季清洁管理', '冬天铲雪']
+  : ['Moving & loading', 'Junk removal', 'Room cleaning', 'Four-season yard care', 'Snow clearing'];
+
+const realtors = [
+  {
+    name: 'Jack Zhang',
+    badge: isZh ? '合作伙伴' : 'Partner',
+    meta: isZh ? '多伦多及万锦住宅成交协助 · 中英文服务' : 'Toronto & Markham closing support · EN/中文',
+    desc: isZh
+      ? '为买卖交接客户协调搬家、交房前杂物清理与空房清洁。'
+      : 'Coordinates moving, pre-closing junk removal and vacant home cleaning for buyer and seller clients.',
+    photo: '/partners/realtor-jack.webp',
+    alt: 'Jack Zhang'
+  },
+  {
+    name: 'Amy Chen',
+    badge: isZh ? '合作伙伴' : 'Partner',
+    meta: isZh ? '列治文山及旺市家庭换房交接 · 中英文服务' : 'Richmond Hill & Vaughan family move coordination · EN/中文',
+    desc: isZh
+      ? '在房屋上市前安排杂物清理、局部清洁与庭院整理。'
+      : 'Arranges decluttering, touch-up cleaning and yard tidy-ups before listing.',
+    photo: '/partners/realtor-amy.webp',
+    alt: 'Amy Chen'
+  }
+];
+---
+
+<BaseLayout
+  title={`${title} | NEXUS Moving & Home Services`}
+  description={
+    isZh
+      ? '地产经纪、地产公司、物业及装修公司可通过专属入口推荐客户并协调交房服务。'
+      : 'Real estate, property management and renovation partners can refer clients and coordinate home services through a dedicated link.'
+  }
+  path={`${basePath}/partner/${partnerId}`}
+  {locale}
+>
+  <div class="bg-ink-950 pt-24 pb-12 min-h-screen">
+    <div class="mx-auto max-w-[1180px] px-4 sm:px-6">
+      <!-- Breadcrumb / Return -->
+      <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <a
+          href={`${basePath}/#partner-catalog`}
+          class="inline-flex items-center gap-2 rounded-full border border-ink-700 bg-ink-900 px-4 py-2 text-xs font-extrabold text-ink-100 shadow-xs transition hover:border-[#f47614] hover:text-[#f47614]"
+        >
+          ← {isZh ? '返回合作伙伴目录' : 'Back to Partner Directory'}
+        </a>
+      </div>
+
+      <!-- Hero Card -->
+      <section class="mb-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center rounded-3xl border border-ink-800 bg-ink-900 p-6 md:p-8 shadow-[0_14px_34px_rgba(8,62,48,0.08)]">
+        <div class="lg:col-span-8">
+          <p class="text-xs font-extrabold uppercase tracking-widest text-[#f47614] mb-2">
+            {isZh ? '伙伴推荐页' : 'Partner referral page'}
+          </p>
+          <h1 class="text-2xl sm:text-3xl md:text-4xl font-black text-ink-100 tracking-tight mb-3">
+            {title}
+          </h1>
+          <p class="text-sm sm:text-base text-ink-300 leading-relaxed mb-6 max-w-2xl">
+            {isZh
+              ? '地产经纪、地产公司、物业及装修公司可通过专属入口为客户协调搬家、清运、清洁与庭院维护。'
+              : 'Real estate, property management and renovation partners can coordinate moving, removal, cleaning and yard care for clients through this dedicated entry.'}
+          </p>
+          <div class="flex flex-wrap items-center gap-3">
+            <a
+              href={bookingHref}
+              class="inline-flex items-center justify-center rounded-xl bg-[#064b36] px-5 py-3 text-sm font-black text-white shadow-sm transition hover:bg-[#086347]"
+            >
+              {isZh ? '客户服务入口' : 'Start a service request'}
+            </a>
+            <a
+              href={`${basePath}/?partner=${partnerId}#booking`}
+              class="inline-flex items-center justify-center rounded-xl border-2 border-ink-700 bg-ink-950 px-5 py-3 text-sm font-bold text-ink-100 transition hover:border-[#f47614]"
+            >
+              {isZh ? '直接预约时间' : 'Request a service time'}
+            </a>
+          </div>
+        </div>
+        <div class="lg:col-span-4 flex justify-center">
+          <div class="overflow-hidden rounded-2xl border border-ink-800 bg-ink-950 aspect-4/3 w-full max-w-xs">
+            <img
+              src="/partners/realtor-jack.webp"
+              alt="Jack Zhang"
+              class="h-full w-full object-cover object-top"
+              loading="eager"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Partner Profile & Offer -->
+      <section class="mb-8 rounded-3xl border border-ink-800 bg-ink-900 p-6 md:p-8 shadow-[0_14px_34px_rgba(8,62,48,0.08)]">
+        <h2 class="text-xl font-black text-ink-100 mb-4">
+          {isZh ? '伙伴资料与服务衔接' : 'Partner profile and coordination'}
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {detailItems.map(([label, val]) => (
+            <div class="rounded-2xl border border-ink-800 bg-ink-950 p-4">
+              <strong class="block text-xs font-extrabold uppercase tracking-wider text-[#f47614] mb-1">
+                {label}
+              </strong>
+              <span class="text-sm font-bold text-ink-100 leading-snug block">
+                {val}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <!-- Services for Clients -->
+      <section class="mb-8 rounded-3xl border border-ink-800 bg-ink-900 p-6 md:p-8 shadow-[0_14px_34px_rgba(8,62,48,0.08)]">
+        <h2 class="text-xl font-black text-ink-100 mb-4">
+          {isZh ? '客户可预约的服务' : 'Services for clients'}
+        </h2>
+        <div class="flex flex-wrap gap-2.5">
+          {services.map((service) => (
+            <span class="rounded-xl border border-[#b8dfd0] bg-[#e7f5ef] px-4 py-2 text-sm font-extrabold text-[#0c5640]">
+              {service}
+            </span>
+          ))}
+        </div>
+      </section>
+
+      <!-- Realtor Partners -->
+      <section class="mb-8 rounded-3xl border border-ink-800 bg-ink-900 p-6 md:p-8 shadow-[0_14px_34px_rgba(8,62,48,0.08)]">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <strong class="text-lg font-black text-ink-100">
+            {isZh ? '地产经纪合作伙伴' : 'Realtor partners'}
+          </strong>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {realtors.map((r) => (
+            <article class="flex flex-col sm:flex-row gap-4 rounded-2xl border border-ink-800 bg-ink-950 p-4">
+              <img
+                src={r.photo}
+                alt={r.alt}
+                class="h-24 w-24 rounded-2xl object-cover border border-ink-800 shrink-0"
+                loading="lazy"
+              />
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="rounded-md bg-[#e7f5ef] px-2 py-0.5 text-[11px] font-extrabold text-[#176b52] border border-[#b8dfd0]">
+                    {r.badge}
+                  </span>
+                  <h4 class="text-base font-black text-ink-100">{r.name}</h4>
+                </div>
+                <p class="text-xs font-bold text-ink-200 mb-2">{r.meta}</p>
+                <p class="text-xs text-ink-300 leading-relaxed">{r.desc}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <!-- Share & QR Poster -->
+      <section
+        class="mb-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center rounded-3xl border border-ink-800 bg-ink-900 p-6 md:p-8 shadow-[0_14px_34px_rgba(8,62,48,0.08)]"
+        aria-label={isZh ? '推广链接与海报' : 'Sharing link and poster'}
+      >
+        <div class="lg:col-span-7">
+          <h2 class="text-xl font-black text-ink-100 mb-2">
+            {isZh ? '专属链接与二维码' : 'Dedicated link and QR code'}
+          </h2>
+          <p class="text-sm text-ink-300 leading-relaxed mb-4">
+            {isZh
+              ? '客户扫码或打开专属链接提交预约后，系统将自动记录本页推荐来源。'
+              : 'Bookings submitted from this QR code or link automatically record this partner referral source.'}
+          </p>
+          <code
+            id="partner-share-url"
+            class="block rounded-xl border border-ink-800 bg-ink-950 px-4 py-3 text-xs sm:text-sm font-mono font-bold text-ink-100 mb-4 break-all"
+          >
+            {shareUrl}
+          </code>
+          <div class="flex flex-wrap gap-3">
+            <button
+              type="button"
+              id="copy-partner-link-btn"
+              data-url={shareUrl}
+              data-copy-label={isZh ? '复制链接' : 'Copy link'}
+              data-copied-label={isZh ? '已复制' : 'Copied'}
+              class="rounded-xl bg-[#064b36] px-4 py-2.5 text-xs font-black text-white shadow-xs transition hover:bg-[#086347] cursor-pointer"
+            >
+              {isZh ? '复制链接' : 'Copy link'}
+            </button>
+            <button
+              type="button"
+              onclick="window.print()"
+              class="rounded-xl border-2 border-ink-700 bg-ink-950 px-4 py-2.5 text-xs font-bold text-ink-100 transition hover:border-[#f47614] cursor-pointer"
+            >
+              {isZh ? '打印推广海报' : 'Print poster'}
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5">
+          <div class="rounded-2xl border-4 border-[#f47614] bg-[#063d2d] p-5 text-center text-white shadow-xl">
+            <div class="flex items-center justify-between border-b border-white/20 pb-2.5 mb-3 text-xs">
+              <strong class="font-black text-white tracking-wider">NEXUS</strong>
+              <span class="font-semibold text-emerald-100">
+                {isZh ? '搬家 · 清运 · 清洁 · 庭院 · 铲雪' : 'Moving · Removal · Cleaning · Yard · Snow'}
+              </span>
+            </div>
+            <h3 class="text-base font-black text-white mb-1">{title}</h3>
+            <p class="text-xs text-emerald-100 mb-3">
+              {isZh ? '扫描二维码查看服务与在线预估' : 'Scan for services and an estimate'}
+            </p>
+            <img
+              src={qrSrc}
+              alt={isZh ? '专属链接二维码' : 'Dedicated link QR code'}
+              class="mx-auto h-40 w-40 rounded-xl bg-white p-2"
+            />
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  const copyBtn = document.getElementById('copy-partner-link-btn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      const url = copyBtn.getAttribute('data-url') || window.location.href;
+      const copyLabel = copyBtn.getAttribute('data-copy-label') || 'Copy link';
+      const copiedLabel = copyBtn.getAttribute('data-copied-label') || 'Copied';
+      try {
+        await navigator.clipboard.writeText(url);
+        copyBtn.textContent = copiedLabel;
+        setTimeout(() => {
+          copyBtn.textContent = copyLabel;
+        }, 2500);
+      } catch {
+        // Ignore clipboard errors
+      }
+    });
+  }
+</script>

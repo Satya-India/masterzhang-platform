@@ -4,7 +4,7 @@ import type { Dict } from './i18n';
 export const zh: Dict = {
   nav: {
     home: '首页',
-    teams: '服务团队',
+    teams: '团队介绍',
     services: '服务项目',
     bundles: '搬家套餐',
     partners: '合作伙伴',
@@ -16,12 +16,12 @@ export const zh: Dict = {
   },
   hero: {
     eyebrow: '服务多伦多及大多伦多地区',
-    titleA: '搬家搬运 · 深度清洁 · 房屋养护 —',
-    titleB: '告别混乱，省心省力',
-    sub: '搬家、清运、清洁、庭院与冬季铲雪，一站式全周期省心安排，全程GPS实时跟踪。',
-    ctaPrimary: '选择服务团队 ↓',
-    ctaSecondary: '在线预估与预约',
-    visualCaption: '画面为品牌形象示意，团队人员与车辆资料以审核后公布为准。',
+    titleA: '搬家到家居打理，',
+    titleB: '为您省心安排。',
+    sub: '搬家搬运、杂物清运、房间清洁、庭院管理与冬季铲雪。按需选择服务或搬家套餐，在线查看初步估价，预约希望的服务时间。',
+    ctaPrimary: '在线预估与预约',
+    ctaSecondary: '团队介绍',
+    visualCaption: '',
     quickCard: {
       liveStatus: '今日约克区多组车队作业中',
       title: '即时费率与服务包含',

@@ -7,91 +7,148 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = getDict(locale);
-const base = locale === 'zh' ? '/zh' : '';
+const isZh = locale === 'zh';
+const base = isZh ? '/zh' : '';
 ---
 
 <section
   id="top"
-  class="relative overflow-hidden pt-20 pb-16 lg:py-28 min-h-[560px] flex items-center bg-[#07241c] text-white border-b border-ink-800"
+  class="relative overflow-hidden pt-24 pb-16 lg:py-24 min-h-[580px] flex items-center bg-[#002319] text-white border-b border-ink-800"
   aria-labelledby="hero-heading"
 >
   <!-- Background Media & Gradient Overlay -->
   <div class="absolute inset-0 pointer-events-none overflow-hidden">
     <img
-      src="/nexus-platform-hero.webp"
-      alt="NEXUS moving crew and truck fleet in Toronto GTA"
-      class="w-full h-full object-cover object-center lg:object-right opacity-40 lg:opacity-60 scale-105 transition-transform duration-1000"
-      loading="eager"
+      src="/home-moving-hero.webp"
+      alt="NEXUS movers loading a box truck in Toronto"
+      width="1600"
+      height="900"
+      class="w-full h-full object-cover object-[72%_center] sm:object-center opacity-45 sm:opacity-65 lg:opacity-80 transition-transform duration-1000"
       fetchpriority="high"
     />
-    <div class="absolute inset-0 bg-gradient-to-r from-[#051c16] via-[#051c16]/90 to-transparent lg:w-3/4"></div>
-    <div class="absolute inset-0 bg-gradient-to-t from-[#051c16] via-transparent to-transparent"></div>
+    <div
+      class="absolute inset-0"
+      style="background: linear-gradient(90deg, rgba(0, 35, 25, 0.97) 0%, rgba(0, 35, 25, 0.90) 29%, rgba(0, 35, 25, 0.50) 53%, rgba(0, 35, 25, 0.05) 76%);"
+    ></div>
+    <div class="absolute inset-0 bg-gradient-to-t from-[#002319] via-transparent to-transparent sm:hidden"></div>
   </div>
 
   <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
-    <div class="max-w-2xl lg:max-w-3xl">
+    <div class="max-w-2xl lg:max-w-[780px]">
       <!-- Eyebrow -->
-      <div class="inline-flex items-center gap-2 rounded-full border border-orange-400/40 bg-orange-500/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-orange-300 backdrop-blur-sm">
-        <span class="size-2 rounded-full bg-orange-400 animate-pulse"></span>
+      <div class="inline-block rounded-full border border-[#ee8c1c] bg-[#df8b1b]/15 px-3.5 py-2 text-sm font-bold text-[#ffd39b] backdrop-blur-sm">
         {t.hero.eyebrow}
       </div>
 
       <!-- Main Headline -->
       <h1
         id="hero-heading"
-        class="mt-6 text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.12]"
+        class="mt-6 text-4xl sm:text-5xl lg:text-[64px] font-extrabold tracking-tight text-white leading-[1.18]"
       >
         {t.hero.titleA}
         <br />
-        <span class="text-orange-400">
+        <span class="text-[#ff850d]">
           {t.hero.titleB}
         </span>
       </h1>
 
       <!-- Subtitle -->
-      <p class="mt-5 text-lg sm:text-xl font-medium text-emerald-100/90 leading-relaxed max-w-2xl">
-        {t.hero.sub}
+      <p class="mt-4 text-base sm:text-lg font-medium text-white leading-[1.7] max-w-[780px]">
+        {isZh ? (
+          <>
+            搬家搬运、杂物清运、房间清洁、庭院管理与冬季铲雪。
+            <br />
+            按需选择服务或搬家套餐，在线查看初步估价，预约希望的服务时间。
+          </>
+        ) : (
+          <>
+            Moving, junk removal, cleaning, yard care and snow clearing.
+            <br />
+            Choose services or a moving bundle, get an initial estimate and request your preferred service time.
+          </>
+        )}
       </p>
 
       <!-- CTAs -->
-      <div class="mt-8 flex flex-wrap items-center gap-4">
+      <div class="mt-6 flex flex-wrap items-center gap-3">
         <a
-          href={`${base}/#platform`}
-          class="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-7 py-4 text-base font-extrabold text-white shadow-lg shadow-orange-500/30 transition-all hover:-translate-y-0.5 hover:bg-orange-600 focus:ring-4 focus:ring-orange-500/30"
+          href={`${base}/#addons`}
+          class="inline-flex items-center justify-center rounded-xl bg-[#f47614] px-6 py-4 text-base sm:text-lg font-extrabold text-white shadow-lg shadow-orange-500/25 transition-all hover:bg-[#df6409] sm:min-w-[220px] flex-1 sm:flex-initial"
         >
           {t.hero.ctaPrimary}
-          <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-            <path d="M19 14l-7 7m0 0l-7-7m7 7V3" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
         </a>
 
         <a
-          href={`${base}/#estimate`}
-          class="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-white/80 bg-white/10 px-7 py-4 text-base font-extrabold text-white backdrop-blur-md transition-all hover:bg-white hover:text-[#063d2d] focus:ring-4 focus:ring-white/30"
+          href={`${base}/#platform`}
+          class="inline-flex items-center justify-center rounded-xl border-2 border-[#e3f1ea] bg-[#053729]/60 px-6 py-4 text-base sm:text-lg font-extrabold text-white backdrop-blur-md transition-all hover:bg-[#0d513f] sm:min-w-[220px] flex-1 sm:flex-initial"
         >
           {t.hero.ctaSecondary}
-          <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-            <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
         </a>
       </div>
 
-      <!-- Features Pill Highlights -->
-      <div class="mt-8 flex flex-wrap gap-2.5">
-        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/40 px-3.5 py-1.5 text-xs font-semibold text-emerald-200">
-          ✓ {locale === 'zh' ? '多组车队就近派单' : 'Multi-crew local dispatch'}
+      <!-- Team Choice Prompt -->
+      <p class="mt-3.5 mb-5 text-sm sm:text-[15px] text-white/95 leading-relaxed">
+        {isZh ? (
+          <>
+            可选择您喜欢的团队，点击{' '}
+            <a href={`${base}/#platform`} class="text-[#ff9b29] underline underline-offset-4 hover:text-orange-300 font-semibold">
+              「团队介绍」
+            </a>{' '}
+            了解详情。
+          </>
+        ) : (
+          <>
+            Choose your preferred team. Explore{' '}
+            <a href={`${base}/#platform`} class="text-[#ff9b29] underline underline-offset-4 hover:text-orange-300 font-semibold">
+              our teams
+            </a>{' '}
+            for details.
+          </>
+        )}
+      </p>
+
+      <!-- 3 Hero Benefits with Lucide Icons -->
+      <div class="flex flex-wrap gap-x-6 gap-y-3 text-white">
+        <span class="inline-flex items-center gap-2.5">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-6 sm:size-[27px] text-[#ff8b15] shrink-0" aria-hidden="true">
+            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+            <path d="m3.3 7 8.7 5 8.7-5"></path>
+            <path d="M12 22V12"></path>
+          </svg>
+          <b class="text-sm sm:text-[15px] font-medium">
+            {isZh ? '家具打包与防护' : 'Furniture packing & protection'}
+          </b>
         </span>
-        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/40 px-3.5 py-1.5 text-xs font-semibold text-emerald-200">
-          ✓ {locale === 'zh' ? '全程手机 GPS 跟踪' : 'Live GPS crew tracking'}
+
+        <span class="inline-flex items-center gap-2.5">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-6 sm:size-[27px] text-[#ff8b15] shrink-0" aria-hidden="true">
+            <rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect>
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+            <path d="M12 11h4"></path>
+            <path d="M12 16h4"></path>
+            <path d="M8 11h.01"></path>
+            <path d="M8 16h.01"></path>
+          </svg>
+          <b class="text-sm sm:text-[15px] font-medium">
+            {isZh ? '服务范围提前确认' : 'Scope confirmed before service'}
+          </b>
         </span>
-        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/40 px-3.5 py-1.5 text-xs font-semibold text-emerald-200">
-          ✓ {locale === 'zh' ? '商业保险备档 & 明码标价' : 'Commercial liability & clear pricing'}
+
+        <span class="inline-flex items-center gap-2.5">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-6 sm:size-[27px] text-[#ff8b15] shrink-0" aria-hidden="true">
+            <path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"></path>
+          </svg>
+          <b class="text-sm sm:text-[15px] font-medium">
+            {isZh ? '中英文沟通' : 'English & Chinese support'}
+          </b>
         </span>
       </div>
 
-      <!-- Visual Caption Disclaimer -->
-      <p class="mt-8 text-xs text-emerald-200/60 leading-normal">
-        {t.hero.visualCaption}
+      <!-- Estimate Note -->
+      <p class="mt-5 pt-3 border-t border-[#c6e0d4]/30 max-w-[720px] text-[13px] text-[#d6e9df] leading-normal">
+        {isZh
+          ? '在线估价仅供参考，实际费用与档期需确认。'
+          : 'Online estimates are preliminary. Pricing and availability require confirmation.'}
       </p>
     </div>
   </div>

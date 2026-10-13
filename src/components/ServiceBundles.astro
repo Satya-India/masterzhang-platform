@@ -7,106 +7,94 @@ interface Props {
 
 const { locale } = Astro.props;
 const isZh = locale === 'zh';
-const base = isZh ? '/zh' : '';
 
-const bundles = [
+const packages = [
   {
-    id: 'move_clean',
-    title: isZh ? '安心搬家' : 'Move & Refresh',
-    combo: isZh ? '搬家搬运 + 房间清洁' : 'Moving + Move-out Cleaning',
-    desc: isZh ? '清洁结束后交接空屋，省去繁杂打扫步骤。' : 'Leave an empty, sparkling clean property behind for smooth inspection.',
-    savings: isZh ? '省 $25 CAD' : 'Save $25 CAD',
-    services: ['move', 'clean'],
-    highlight: false,
-  },
-  {
-    id: 'move_junk',
-    title: isZh ? '搬走清空' : 'Move & Clear',
-    combo: isZh ? '搬家搬运 + 杂物垃圾清运' : 'Moving + Junk Removal',
-    desc: isZh ? '搬走要保留的家具，清走不需要的旧物闲置。' : 'Take what you keep; haul away unwanted furniture and clutter in one go.',
-    savings: isZh ? '省 $25 CAD' : 'Save $25 CAD',
+    id: 'clear',
+    title: isZh ? '搬家 + 杂物垃圾清理' : 'Move + junk removal',
+    desc: isZh ? '搬家后清理不要的家具和杂物。' : 'Clear unwanted furniture and clutter after the move.',
+    photo: '/services/junk.jpg',
     services: ['move', 'junk'],
-    highlight: false,
   },
   {
-    id: 'full_handover',
-    title: isZh ? '完整交接 · 全能包' : 'Full Handover · All-in-One',
-    combo: isZh ? '搬家 + 清洁 + 杂物清运' : 'Moving + Cleaning + Junk Removal',
-    desc: isZh ? '一站式搞定搬家、旧物清运与退租交房保洁，适合退租、售房交房。' : 'The ultimate turnover package for rental exits, home sales, or full property handovers.',
-    savings: isZh ? '省 $50 CAD' : 'Save $50 CAD',
-    services: ['move', 'clean', 'junk'],
-    highlight: true,
+    id: 'refresh',
+    title: isZh ? '搬家 + 房间清洁' : 'Move + room cleaning',
+    desc: isZh ? '搬出后衔接房间清洁。' : 'Clean rooms after moving out.',
+    photo: '/services/clean.jpg',
+    services: ['move', 'clean'],
+  },
+  {
+    id: 'garden',
+    title: isZh ? '搬家 + 庭院四季清洁管理' : 'Move + yard care',
+    desc: isZh ? '搬家同时整理庭院。' : 'Tidy the yard alongside the move.',
+    photo: '/services/yard.jpg',
+    services: ['move', 'yard'],
+  },
+  {
+    id: 'winter',
+    title: isZh ? '搬家 + 冬天铲雪' : 'Move + snow clearing',
+    desc: isZh ? '冬季搬家时兼顾车道清雪。' : 'Clear the driveway around a winter move.',
+    photo: '/services/snow.jpg',
+    services: ['move', 'snow'],
   },
 ];
 ---
 
-<section id="packages" class="py-20 border-b border-ink-800/60 scroll-mt-20 bg-ink-950/40" aria-labelledby="packages-title">
+<section id="packages" class="py-14 border-b border-ink-800/60 scroll-mt-20 bg-ink-950/40" aria-labelledby="packages-title">
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
     <div class="max-w-3xl" data-reveal>
-      <span class="text-xs font-bold uppercase tracking-widest text-orange-500">
-        {isZh ? '服务套餐' : 'Service Bundles'}
+      <span class="text-xs font-extrabold uppercase tracking-wider text-orange-500 block">
+        {isZh ? '搬家套餐' : 'Moving bundles'}
       </span>
       <h2 id="packages-title" class="font-expanded mt-2 text-3xl font-extrabold text-ink-100 sm:text-4xl">
-        {isZh ? '省心组合套餐 · 多选多省' : 'Smart Service Packages · Multi-Service Savings'}
+        {isZh ? '选择套餐' : 'Choose a bundle'}
       </h2>
-      <p class="mt-3 text-base sm:text-lg text-ink-300">
+      <p class="mt-2.5 text-base sm:text-[16px] text-ink-300 leading-relaxed">
         {isZh
-          ? '按需要组合；点击套餐会自动勾选服务并应用优惠，再填写实际工作量。'
-          : 'Select a bundle to preselect services with instant savings, then customize your exact workload.'}
+          ? '选择搬家 + 另一项服务，第二项服务自动享 9 折；特殊物品不参与折扣。'
+          : 'Choose moving plus another service. The second service automatically gets 10% off; special items are excluded.'}
       </p>
     </div>
 
-    <div class="mt-10 grid gap-6 md:grid-cols-3" data-stagger>
+    <div class="mt-8 grid gap-5 sm:grid-cols-2" data-stagger>
       {
-        bundles.map((b) => (
-          <div
-            class:list={[
-              'relative flex flex-col justify-between rounded-2xl border p-6 sm:p-7 transition-all duration-300 hover:-translate-y-1',
-              b.highlight
-                ? 'border-orange-500 bg-gradient-to-b from-ink-900 to-[#07241c] shadow-lg shadow-orange-500/10'
-                : 'border-ink-700/60 bg-ink-900 shadow-sm hover:border-ink-600',
-            ]}
+        packages.map((b) => (
+          <article
+            data-package-card={b.id}
+            class="group flex flex-col overflow-hidden rounded-2xl border border-ink-700/60 border-t-4 border-t-amber-400 bg-ink-900 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-orange-500/80"
           >
-            {b.highlight && (
-              <span class="absolute -top-3 right-6 rounded-full bg-orange-500 px-3 py-0.5 text-xs font-black text-white uppercase tracking-wider shadow-sm">
-                {isZh ? '热门推荐' : 'Most Popular'}
-              </span>
-            )}
+            <div class="h-44 w-full overflow-hidden bg-ink-950">
+              <img
+                src={b.photo}
+                alt={b.title}
+                class="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                loading="lazy"
+              />
+            </div>
 
-            <div>
-              <div class="flex items-center justify-between gap-2">
-                <h3 class="text-xl font-bold text-ink-100">
-                  {b.title}
-                </h3>
-                <span class="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 text-xs font-extrabold text-emerald-400 whitespace-nowrap">
-                  {b.savings}
+            <div class="p-5 sm:p-6 flex flex-col justify-between flex-1">
+              <div>
+                <h3 class="text-xl font-bold text-ink-100">{b.title}</h3>
+                <p class="mt-2 text-sm text-ink-300 leading-relaxed">{b.desc}</p>
+                <span class="mt-3 inline-block rounded-full bg-[#e7f5ef] border border-[#b8dfd0] px-3 py-1 text-xs font-extrabold text-[#176b52]">
+                  {isZh ? '第二项服务 9 折' : '10% off the second service'}
                 </span>
               </div>
 
-              <div class="mt-2 text-xs font-bold text-orange-400">
-                {b.combo}
+              <div class="mt-5 pt-3 border-t border-ink-800">
+                <button
+                  type="button"
+                  class="inline-flex justify-center items-center rounded-xl border-2 border-ink-700 bg-ink-950 hover:bg-[#f47614] hover:border-[#f47614] hover:text-white text-ink-100 py-2.5 px-5 text-sm font-bold transition-all bundle-select-btn cursor-pointer"
+                  data-bundle-id={b.id}
+                  data-bundle-services={JSON.stringify(b.services)}
+                  data-label-select={isZh ? '选择套餐' : 'Select bundle'}
+                  data-label-active={isZh ? '已选择' : 'Selected'}
+                >
+                  {isZh ? '选择套餐' : 'Select bundle'}
+                </button>
               </div>
-
-              <p class="mt-3 text-sm text-ink-300 leading-relaxed">
-                {b.desc}
-              </p>
             </div>
-
-            <div class="mt-8 pt-4 border-t border-ink-800">
-              <a
-                href={`${base}/#estimate?bundle=${b.id}`}
-                class:list={[
-                  'w-full inline-flex justify-center items-center rounded-xl py-3 px-4 text-sm font-bold transition-all bundle-select-btn',
-                  b.highlight
-                    ? 'bg-orange-500 hover:bg-orange-600 text-white shadow-md'
-                    : 'bg-ink-800/80 hover:bg-ink-700 text-ink-100 border border-ink-600',
-                ]}
-                data-bundle-services={JSON.stringify(b.services)}
-              >
-                {isZh ? '选择此套餐 →' : 'Select Bundle →'}
-              </a>
-            </div>
-          </div>
+          </article>
         ))
       }
     </div>

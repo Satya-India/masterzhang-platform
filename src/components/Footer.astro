@@ -11,7 +11,7 @@ const year = new Date().getFullYear();
 const base = isZh ? '/zh' : '';
 ---
 
-<footer class="border-t border-ink-800 bg-[#06241c] text-ink-300">
+<footer class="border-t border-ink-800 bg-[#06241c] text-emerald-100/85">
   <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
     <div class="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
       
@@ -22,11 +22,11 @@ const base = isZh ? '/zh' : '';
             N
           </span>
           <span class="font-expanded text-xl font-black tracking-tight text-white">
-            NEXUS <em class="text-orange-500 not-italic">MOVING</em>
+            NEXUS <em class="text-[#f47614] not-italic">MOVING</em>
           </span>
         </div>
         
-        <p class="mt-3.5 text-xs sm:text-sm leading-relaxed text-emerald-100/70">
+        <p class="mt-3.5 text-xs sm:text-sm leading-relaxed text-emerald-100/75">
           {isZh
             ? '专业搬家 · 深度清洁 · 杂物清运 · 四季庭院 · 冬季铲雪'
             : 'Professional moving, deep cleaning, junk removal, yard care and snow clearing across Toronto & GTA.'}
@@ -44,48 +44,48 @@ const base = isZh ? '/zh' : '';
 
       <!-- COL 2: Services -->
       <div>
-        <h3 class="text-xs font-bold uppercase tracking-wider text-orange-400">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[#f47614]">
           {isZh ? '服务项目' : 'Services'}
         </h3>
         <ul class="mt-4 space-y-2.5 text-xs sm:text-sm text-emerald-100/80">
-          <li><a href={`${base}/#estimate?service=move`} class="hover:text-orange-400 transition-colors">{isZh ? '搬家搬运 (小型面包车 / 箱式货车)' : 'Moving (Van / Box Truck)'}</a></li>
-          <li><a href={`${base}/#estimate?service=junk`} class="hover:text-orange-400 transition-colors">{isZh ? '杂物清运 (皮卡 / 拖斗装载)' : 'Junk Removal (Pickup / Trailer)'}</a></li>
-          <li><a href={`${base}/#estimate?service=clean`} class="hover:text-orange-400 transition-colors">{isZh ? '房间清洁 (退租 / 搬入深度清洁)' : 'Room Cleaning (Move-out / Move-in)'}</a></li>
-          <li><a href={`${base}/#estimate?service=yard`} class="hover:text-orange-400 transition-colors">{isZh ? '庭院管理 (除草 / 落叶四季养护)' : 'Yard Care (Four-Season Grounds)'}</a></li>
-          <li><a href={`${base}/#estimate?service=snow`} class="hover:text-orange-400 transition-colors">{isZh ? '冬季铲雪 (按次 / 包季车道防滑)' : 'Snow Clearing (Driveways & Walks)'}</a></li>
-          <li><a href={`${base}/#packages`} class="text-orange-400 font-bold hover:underline">{isZh ? '搬家省心套餐 (立省 $25–$50) →' : 'Moving Bundles (Save $25–$50) →'}</a></li>
+          <li><a href={`${base}/?service=move#addons`} class="hover:text-[#f47614] transition-colors">{isZh ? '搬家搬运 (小型面包车 / 箱式货车)' : 'Moving (Van / Box Truck)'}</a></li>
+          <li><a href={`${base}/?service=junk#addons`} class="hover:text-[#f47614] transition-colors">{isZh ? '杂物清运 (皮卡 / 拖斗装载)' : 'Junk Removal (Pickup / Trailer)'}</a></li>
+          <li><a href={`${base}/?service=clean#addons`} class="hover:text-[#f47614] transition-colors">{isZh ? '房间清洁 (退租 / 搬入深度清洁)' : 'Room Cleaning (Move-out / Move-in)'}</a></li>
+          <li><a href={`${base}/?service=yard#addons`} class="hover:text-[#f47614] transition-colors">{isZh ? '庭院管理 (除草 / 落叶四季养护)' : 'Yard Care (Four-Season Grounds)'}</a></li>
+          <li><a href={`${base}/?service=snow#addons`} class="hover:text-[#f47614] transition-colors">{isZh ? '冬季铲雪 (按次 / 包季车道防滑)' : 'Snow Clearing (Driveways & Walks)'}</a></li>
+          <li><a href={`${base}/#packages`} class="text-[#f47614] font-bold hover:underline">{isZh ? '搬家省心套餐 (第二项 9 折) →' : 'Moving Bundles (10% off 2nd service) →'}</a></li>
         </ul>
       </div>
 
       <!-- COL 3: Teams & Partners -->
       <div>
-        <h3 class="text-xs font-bold uppercase tracking-wider text-orange-400">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[#f47614]">
           {isZh ? '车队与合作伙伴' : 'Teams & Partners'}
         </h3>
         <ul class="mt-4 space-y-2.5 text-xs sm:text-sm text-emerald-100/80">
-          <li><a href={`${base}/team/001`} class="hover:text-orange-400 transition-colors">{isZh ? 'NEXUS 001 | 张师傅团队 (西区)' : 'NEXUS 001 | Zhang Team (West)'}</a></li>
-          <li><a href={`${base}/team/002`} class="hover:text-orange-400 transition-colors">{isZh ? 'NEXUS 002 | 李师傅团队 (东区)' : 'NEXUS 002 | Li Team (East)'}</a></li>
-          <li><a href={`${base}/#platform`} class="hover:text-orange-400 transition-colors">{isZh ? '由 NEXUS 协调团队 (全大多伦多)' : 'NEXUS Central Dispatch (GTA)'}</a></li>
-          <li><a href={`${base}/#partners`} class="hover:text-orange-400 transition-colors">{isZh ? '地产经纪 & 物业管理生态' : 'Realtor & Property Management'}</a></li>
-          <li><a href={`${base}/#tracking`} class="hover:text-orange-400 transition-colors">{isZh ? '动态服务进度查询' : 'Live Job Tracking'}</a></li>
+          <li><a href={`${base}/team/001`} class="hover:text-[#f47614] transition-colors">{isZh ? 'NEXUS 001 | 张师傅团队 (西区)' : 'NEXUS 001 | Zhang Team (West)'}</a></li>
+          <li><a href={`${base}/team/002`} class="hover:text-[#f47614] transition-colors">{isZh ? 'NEXUS 002 | 李师傅团队 (东区)' : 'NEXUS 002 | Li Team (East)'}</a></li>
+          <li><a href={`${base}/#platform`} class="hover:text-[#f47614] transition-colors">{isZh ? '由 NEXUS 协调团队 (全大多伦多)' : 'NEXUS Central Dispatch (GTA)'}</a></li>
+          <li><a href={`${base}/#partner-catalog`} class="hover:text-[#f47614] transition-colors">{isZh ? '地产经纪 & 物业管理生态' : 'Realtor & Property Management'}</a></li>
+          <li><a href={`${base}/#tracking`} class="hover:text-[#f47614] transition-colors">{isZh ? '动态服务进度查询' : 'Live Job Tracking'}</a></li>
         </ul>
       </div>
 
       <!-- COL 4: Dispatch Contact -->
       <div>
-        <h3 class="text-xs font-bold uppercase tracking-wider text-orange-400">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[#f47614]">
           {isZh ? '调度与联系' : 'Dispatch & Contact'}
         </h3>
         <ul class="mt-4 space-y-3 text-xs sm:text-sm text-emerald-100/80">
           <li class="flex items-center gap-2">
             <span>📞</span>
-            <a href={`tel:${SITE.phoneHref}`} class="font-bold text-white hover:text-orange-400 transition-colors">
+            <a href={`tel:${SITE.phoneHref}`} class="font-bold text-white hover:text-[#f47614] transition-colors">
               {SITE.phone}
             </a>
           </li>
           <li class="flex items-center gap-2">
             <span>✉️</span>
-            <a href={`mailto:${SITE.email}`} class="hover:text-orange-400 transition-colors">
+            <a href={`mailto:${SITE.email}`} class="hover:text-[#f47614] transition-colors">
               {SITE.email}
             </a>
           </li>
@@ -103,7 +103,7 @@ const base = isZh ? '/zh' : '';
     </div>
 
     <!-- Bottom Copyright & Tagline -->
-    <div class="mt-12 border-t border-emerald-950/80 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-emerald-200/50">
+    <div class="mt-12 border-t border-emerald-950/80 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-emerald-200/60">
       <p>
         © {year} NEXUS Moving & Home Services. {isZh ? '保留所有权利。' : 'All rights reserved.'}
       </p>

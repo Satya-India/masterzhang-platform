@@ -2,13 +2,13 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import HeroSection from '@/components/HeroSection.astro';
 import ServiceTiles from '@/components/ServiceTiles.astro';
+import PlatformFeed from '@/components/PlatformFeed.astro';
 import TeamHub from '@/components/TeamHub.astro';
+import PartnerCatalog from '@/components/PartnerCatalog.astro';
+import ServiceCards from '@/components/ServiceCards.astro';
 import ServiceBundles from '@/components/ServiceBundles.astro';
 import InstantEstimator from '@/components/InstantEstimator.astro';
-import PartnerCatalog from '@/components/PartnerCatalog.astro';
-import TrackingLookup from '@/components/TrackingLookup.astro';
-import BeforeAfterGallery from '@/components/BeforeAfterGallery.astro';
-import Reviews from '@/components/Reviews.astro';
+import MovingNotesAndTerms from '@/components/MovingNotesAndTerms.astro';
 import { type Locale } from '@/lib/i18n';
 
 interface Props {
@@ -20,35 +20,39 @@ const isZh = locale === 'zh';
 ---
 
 <BaseLayout
-  title={isZh ? 'NEXUS 搬家与家居服务 | 多伦多及大多伦多地区 Toronto GTA' : 'NEXUS Moving & Home Services | Toronto GTA'}
-  description={isZh ? '专业搬家、杂物清运、房间清洁、四季庭院、冬季铲雪。大多伦多地区全境覆盖，在线一站式预约。' : 'Professional moving, junk removal, cleaning, yard care and snow clearing across Toronto & GTA. Upfront rates and real-time GPS tracking.'}
+  title={isZh ? 'NEXUS 搬家与家居服务 | Toronto GTA' : 'NEXUS Moving & Home Services | Toronto GTA'}
+  description={
+    isZh
+      ? 'NEXUS 搬家搬运、杂物清运、房间清洁、庭院管理与冬季铲雪。服务多伦多及大多伦多地区，按需选择服务或搬家套餐，在线查看初步估价。'
+      : 'NEXUS moving, junk removal, cleaning, yard care and snow clearing in Toronto and the GTA. Choose a service, request a team or let NEXUS help arrange one.'
+  }
   path={isZh ? '/' : '/'}
   {locale}
 >
-  <!-- Hero Section -->
+  <!-- 1. Hero Section (#top) -->
   <HeroSection {locale} />
 
-  <!-- 6 Service Tiles Grid -->
+  <!-- 2. 6 Service Tiles Grid (#services) -->
   <ServiceTiles {locale} />
 
-  <!-- Multi-Crew Team Hub (#platform) -->
+  <!-- 3. News & Service Cases Feed (#platform-feed) -->
+  <PlatformFeed {locale} />
+
+  <!-- 4. Multi-Crew Team Hub (#platform) -->
   <TeamHub {locale} />
 
-  <!-- Service Packages / Bundles (#packages) -->
-  <ServiceBundles {locale} />
-
-  <!-- Interactive Estimator & Booking Drawer (#estimate) -->
-  <InstantEstimator {locale} />
-
-  <!-- B2B Partner Catalog (#partners) -->
+  <!-- 5. Partner Categories Catalog (#partner-catalog) -->
   <PartnerCatalog {locale} />
 
-  <!-- Real-Time Job Tracking Lookup (#tracking) -->
-  <TrackingLookup {locale} />
+  <!-- 6. Jump Nav & Expandable Service Projects (#addons with inline #estimateWorkspace slot) -->
+  <ServiceCards {locale} />
 
-  <!-- Verified Work Transformations Gallery -->
-  <BeforeAfterGallery {locale} />
+  <!-- 7. Service Bundles (#packages) -->
+  <ServiceBundles {locale} />
 
-  <!-- Reviews & Verified Testimonials -->
-  <Reviews {locale} />
+  <!-- 8. Hidden #estimateHome + .more info cards + #booking Section -->
+  <InstantEstimator {locale} />
+
+  <!-- 9. Terms (#agreement), Tracking (#tracking), Partnerships (#partners), and Moving Notes (#stories) -->
+  <MovingNotesAndTerms {locale} />
 </BaseLayout>

@@ -1,0 +1,9 @@
+---
+export const prerender = false;
+import BossLiveSync from '@/components/BossLiveSync.astro';
+import HomeView from '@/components/HomeView.astro';
+---
+
+<BossLiveSync upstreamPath="/payment">
+  <HomeView locale="zh" />
+</BossLiveSync>

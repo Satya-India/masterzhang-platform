@@ -1,0 +1,12 @@
+---
+export const prerender = false;
+import BossLiveSync from '@/components/BossLiveSync.astro';
+import PartnerSubpageView from '@/components/PartnerSubpageView.astro';
+
+const { id } = Astro.params;
+const partnerId = id === 'jack-zhang' ? 'jack-zhang' : 'jack-zhang';
+---
+
+<BossLiveSync upstreamPath={`/partner/${partnerId}`} defaultLang="zh">
+  <PartnerSubpageView locale="zh" partnerId={partnerId} />
+</BossLiveSync>

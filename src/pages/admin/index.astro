@@ -1,5 +1,13 @@
 ---
-// /admin — redirect to dispatch if logged in, else to login
 export const prerender = false;
-return Astro.redirect('/admin/dispatch', 302);
+import { getAdminSession } from '@/lib/admin';
+import { getEnv } from '@/lib/cf-env';
+
+const env = getEnv(Astro.locals);
+const session = getAdminSession(Astro.cookies, Astro.request, env);
+
+if (session) {
+  return Astro.redirect('/admin/dispatch');
+}
+return Astro.redirect('/admin/login');
 ---

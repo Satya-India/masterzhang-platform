@@ -8,7 +8,7 @@
 export const prerender = false;
 
 import type { APIContext } from 'astro';
-import { getJobByTrackToken, STATUS_LABELS } from '@/lib/jobs';
+import { getJobByTrackToken, getTrackingStageIndex, STATUS_LABELS } from '@/lib/jobs';
 import { getEnv } from '@/lib/cf-env';
 
 const CORS = {
@@ -22,8 +22,8 @@ export async function GET({ url, locals }: APIContext) {
   const kv = env?.JOBS;
   if (!kv) return new Response('Service unavailable', { status: 503, headers: CORS });
 
-  const trackToken = url.searchParams.get('t');
-  if (!trackToken || trackToken.length < 30) {
+  const trackToken = (url.searchParams.get('t') || url.searchParams.get('id') || '').trim();
+  if (!trackToken || trackToken.length < 3) {
     return new Response(JSON.stringify({ error: 'Missing or invalid token' }), { status: 400, headers: CORS });
   }
 
@@ -32,10 +32,15 @@ export async function GET({ url, locals }: APIContext) {
     return new Response(JSON.stringify({ error: 'Tracking link not found or expired' }), { status: 404, headers: CORS });
   }
 
-  const label = STATUS_LABELS[job.status];
+  const label = STATUS_LABELS[job.status] ?? STATUS_LABELS.pending;
+  const stageIndex = getTrackingStageIndex(job);
 
   const payload = {
+    jobId: job.jobId,
+    trackToken: job.trackToken,
     status: job.status,
+    stageIndex,
+    termsAccepted: Boolean(job.termsAccepted),
     statusEn: label.en,
     statusZh: label.zh,
     statusColor: label.color,

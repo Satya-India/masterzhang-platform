@@ -1,7 +1,5 @@
 ---
 import '@/styles/global.css';
-import '@fontsource-variable/archivo';
-import '@fontsource-variable/instrument-sans';
 import SEO from '@/components/SEO.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
@@ -14,11 +12,16 @@ interface Props {
   path: string;
   locale: Locale;
   ogImage?: string;
-  extraSchema?: Record<string, unknown>[];
+  extraSchema?: Record<string, unknown> | Record<string, unknown>[];
   noindex?: boolean;
 }
 
 const { title, description, path, locale, ogImage, extraSchema, noindex } = Astro.props;
+const normalizedSchema = extraSchema
+  ? Array.isArray(extraSchema)
+    ? extraSchema
+    : [extraSchema]
+  : undefined;
 const htmlLang = locale === 'zh' ? 'zh-CN' : 'en-CA';
 ---
 
@@ -28,17 +31,17 @@ const htmlLang = locale === 'zh' ? 'zh-CN' : 'en-CA';
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
-    <meta name="theme-color" content="#07090d" />
+    <meta name="theme-color" content="#083e30" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    <SEO {title} {description} {path} {locale} {ogImage} {extraSchema} {noindex} />
+    <SEO {title} {description} {path} {locale} {ogImage} extraSchema={normalizedSchema} {noindex} />
 
     <!-- Day / Night Automatic Theme Controller (Prevents FOUC) -->
     <script is:inline>
       (function () {
         try {
           var stored = localStorage.getItem('nexus_theme');
-          var isLight = false;
+          var isLight = true;
           if (stored === 'light') {
             isLight = true;
           } else if (stored === 'dark') {
@@ -64,29 +67,26 @@ const htmlLang = locale === 'zh' ? 'zh-CN' : 'en-CA';
   <body class="min-h-screen bg-ink-950 font-sans text-ink-100 antialiased">
     <a
       href="#main"
-      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-copper-500 focus:px-4 focus:py-2 focus:text-slate-950 font-bold"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-[#f47614] focus:px-4 focus:py-2 focus:text-white font-bold"
     >
       {locale === 'zh' ? '跳到主要内容' : 'Skip to content'}
     </a>
-    <Header locale={locale} />
+    <CanadianLeavesScroll />
+    <Header {locale} currentPath={path} />
     <main id="main">
       <slot />
     </main>
-    <CanadianLeavesScroll />
-    <Footer locale={locale} />
+    <Footer {locale} />
 
     <script is:inline>
       (function () {
-        /* ── Skip if user prefers reduced motion ── */
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-        /* ── Scroll Reveal (data-reveal / data-stagger) ── */
         var revealIo = new IntersectionObserver(
           function (entries) {
             entries.forEach(function (entry) {
               if (!entry.isIntersecting) return;
               var el = entry.target;
-              /* Apply stagger delays to children before revealing */
               if (el.hasAttribute('data-stagger')) {
                 Array.from(el.children).forEach(function (child, i) {
                   child.style.transitionDelay = i * 75 + 'ms';
@@ -96,43 +96,11 @@ const htmlLang = locale === 'zh' ? 'zh-CN' : 'en-CA';
               revealIo.unobserve(el);
             });
           },
-          { threshold: 0.05, rootMargin: '0px' }
+          { threshold: 0.08, rootMargin: '0px 0px -36px 0px' }
         );
+
         document.querySelectorAll('[data-reveal], [data-stagger]').forEach(function (el) {
           revealIo.observe(el);
-        });
-
-        /* ── Count-up (data-countup="940" data-suffix="+" data-prefix="") ── */
-        function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
-
-        var countIo = new IntersectionObserver(
-          function (entries) {
-            entries.forEach(function (entry) {
-              if (!entry.isIntersecting) return;
-              var el = entry.target;
-              var target = parseFloat(el.dataset.countup || '0');
-              var suffix = el.dataset.suffix || '';
-              var prefix = el.dataset.prefix || '';
-              var isFloat = (el.dataset.countup || '').indexOf('.') !== -1;
-              var duration = 1400;
-              var start = performance.now();
-
-              function tick(now) {
-                var progress = Math.min((now - start) / duration, 1);
-                var val = target * easeOut(progress);
-                var numStr = isFloat ? val.toFixed(1) : Math.round(val).toLocaleString('en-CA');
-                el.textContent = prefix + numStr + suffix;
-                if (progress < 1) requestAnimationFrame(tick);
-              }
-              requestAnimationFrame(tick);
-              countIo.unobserve(el);
-            });
-          },
-          { threshold: 0.6 }
-        );
-
-        document.querySelectorAll('[data-countup]').forEach(function (el) {
-          countIo.observe(el);
         });
       })();
     </script>

@@ -1,0 +1,65 @@
+---
+import type { Locale } from '@/lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isZh = locale === 'zh';
+---
+
+<section
+  id="platform-feed"
+  class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 pb-6 scroll-mt-20"
+  aria-labelledby="feed-heading"
+>
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div>
+      <span class="text-xs font-extrabold uppercase tracking-wider text-[#f47614] block">
+        {isZh ? 'NEXUS 动态' : 'NEXUS updates'}
+      </span>
+      <h2 id="feed-heading" class="font-expanded mt-1.5 text-2xl sm:text-3xl font-extrabold text-ink-100">
+        {isZh ? '新闻与服务案例' : 'News & service cases'}
+      </h2>
+      <p class="mt-1.5 text-sm sm:text-[15px] text-ink-300">
+        {isZh
+          ? '最新消息与服务案例按发布日期展示。左右滑动浏览。'
+          : 'Recent news and service cases appear by publication date. Swipe or use the arrows to browse.'}
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        type="button"
+        id="feedPrev"
+        disabled
+        aria-label={isZh ? '上一条动态' : 'Previous update'}
+        class="size-10 rounded-full border border-ink-700 bg-ink-900 text-ink-100 text-2xl flex items-center justify-center transition-colors hover:border-[#f47614] disabled:opacity-40 disabled:cursor-default"
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        id="feedNext"
+        disabled
+        aria-label={isZh ? '下一条动态' : 'Next update'}
+        class="size-10 rounded-full border border-ink-700 bg-ink-900 text-ink-100 text-2xl flex items-center justify-center transition-colors hover:border-[#f47614] disabled:opacity-40 disabled:cursor-default"
+      >
+        ›
+      </button>
+    </div>
+  </div>
+
+  <div
+    id="platformFeedTrack"
+    role="region"
+    aria-label={isZh ? 'NEXUS 新闻与案例' : 'NEXUS news and cases'}
+    tabindex="0"
+    class="mt-4 flex gap-4 overflow-x-auto pb-2"
+  >
+    <p class="w-full min-h-[130px] rounded-xl border border-dashed border-ink-700 bg-ink-900 p-6 grid place-items-center text-sm sm:text-[15px] text-ink-400 text-center">
+      {isZh ? '近期新闻与服务案例将在此更新展示。' : 'Recent news and service cases will be published here.'}
+    </p>
+  </div>
+</section>

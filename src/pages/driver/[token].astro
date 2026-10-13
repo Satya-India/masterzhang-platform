@@ -1,197 +1,518 @@
 ---
 /**
- * /driver/[token]
- * ---------------
- * Driver GPS sender — mobile-first, no install required.
- * The driver opens this URL on their phone and taps "Start Tracking".
- * The page uses the browser Geolocation API to send coordinates every 15s.
+ * /driver/[token] — NEXUS · Bilingual (中文 / English) Crew GPS & Status App
  */
 export const prerender = false;
 
-const driverToken = Astro.params.token as string;
+import { getJobByDriverToken, STATUS_LABELS } from '@/lib/jobs';
+import { getEnv } from '@/lib/cf-env';
+import '@/styles/global.css';
+
+const { token } = Astro.params;
+const env = getEnv(Astro.locals);
+const kv = env?.JOBS;
+
+let job = null;
+if (kv && token) {
+  job = await getJobByDriverToken(kv, token);
+}
+
+const SERVICE_LABELS: Record<string, { zh: string; en: string }> = {
+  move:    { zh: '🚚 搬家与货运服务', en: '🚚 Moving & Delivery' },
+  moving:  { zh: '🚚 搬家与货运服务', en: '🚚 Moving & Delivery' },
+  clean:   { zh: '🧹 清洁与杂物清运', en: '🧹 Cleanup & Junk Removal' },
+  cleanup: { zh: '🧹 清洁与杂物清运', en: '🧹 Cleanup & Junk Removal' },
+  snow:    { zh: '❄️ 冬季除雪撒盐',   en: '❄️ Snow Removal' },
+  yard:    { zh: '🌿 园艺与草坪维护', en: '🌿 Yard Care' },
+};
 ---
 
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>车队实时定位 / Crew Live GPS — NEXUS</title>
   <meta name="robots" content="noindex, nofollow" />
-  <title>Nexus Care — Driver Tracker</title>
-  <!-- Keep phone screen awake while tracking -->
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #0a0a0f;
-      color: #e2e0d8;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 2rem 1.25rem;
-    }
-    .logo { font-size: 0.875rem; font-weight: 700; color: #c8954a; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 2rem; }
-    .card { background: #13131a; border: 1px solid #2a2a38; border-radius: 1.5rem; padding: 2rem; width: 100%; max-width: 380px; text-align: center; }
-    .status-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #6b7280; margin-right: 0.5rem; vertical-align: middle; }
-    .status-dot.active { background: #22c55e; box-shadow: 0 0 0 4px rgba(34,197,94,0.25); animation: pulse 2s infinite; }
-    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 4px rgba(34,197,94,0.25); } 50% { box-shadow: 0 0 0 8px rgba(34,197,94,0.1); } }
-    h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; }
-    .subtitle { color: #9ca3af; font-size: 0.875rem; margin-bottom: 1.5rem; }
-    .coords { font-size: 0.75rem; color: #6b7280; margin: 0.75rem 0; font-family: monospace; }
-    .btn { display: block; width: 100%; padding: 1rem; border-radius: 1rem; font-size: 1rem; font-weight: 700; border: none; cursor: pointer; transition: all 0.2s; margin-top: 1rem; }
-    .btn-start { background: #22c55e; color: #000; }
-    .btn-start:hover { background: #16a34a; }
-    .btn-stop  { background: #1a1a24; border: 1px solid #4b5563; color: #e2e0d8; }
-    .btn-stop:hover { border-color: #c8954a; }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .status-label { font-size: 1.25rem; font-weight: 700; margin: 1.5rem 0 0.5rem; }
-    select {
-      width: 100%; padding: 0.75rem 1rem; border-radius: 0.75rem;
-      background: #1a1a24; border: 1px solid #2a2a38; color: #e2e0d8;
-      font-size: 0.875rem; margin-top: 1rem; appearance: none;
-    }
-    .error { color: #f87171; font-size: 0.875rem; margin-top: 0.75rem; }
-    .ping-count { font-size: 0.75rem; color: #6b7280; margin-top: 0.5rem; }
-    .complete-banner { background: rgba(34,197,94,0.1); border: 1px solid #22c55e; border-radius: 1rem; padding: 1.25rem; color: #22c55e; font-weight: 700; font-size: 1.125rem; margin-top: 1rem; }
-  </style>
 </head>
-<body>
-  <div class="logo">NEXUS CARE</div>
+<body class="min-h-screen bg-[#091310] text-slate-100 flex flex-col">
 
-  <div class="card" id="driver-card" data-token={driverToken}>
-    <h1>📍 Driver Tracker</h1>
-    <p class="subtitle">Open on your phone — tap Start to share your location.</p>
-
-    <div id="status-row">
-      <span class="status-dot" id="dot"></span>
-      <span id="status-text" style="font-size:0.875rem; color:#9ca3af;">Not tracking</span>
+  <!-- Top Header -->
+  <header class="bg-[#0e1d18] border-b border-emerald-500/20 px-4 py-3.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center font-extrabold text-white text-sm shadow">
+        张
+      </div>
+      <div>
+        <p
+          class="font-bold text-white text-sm leading-tight"
+          data-i18n
+          data-zh="NEXUS · 车队实时工作端"
+          data-en="NEXUS · Crew Live GPS Portal"
+        >
+          NEXUS · 车队实时工作端
+        </p>
+        <p
+          class="text-[11px] text-emerald-400"
+          data-i18n
+          data-zh="GPS 实时定位与进度上报系统"
+          data-en="Live GPS & Stage Reporting"
+        >
+          GPS 实时定位与进度上报系统
+        </p>
+      </div>
     </div>
 
-    <div class="coords" id="coords-display">—</div>
+    <div class="flex items-center gap-2">
+      <!-- Language Toggle (中文 / EN) -->
+      <button
+        type="button"
+        id="lang-toggle-btn"
+        class="text-xs px-2.5 py-1 rounded-xl bg-[#132820] border border-emerald-400/30 font-bold flex items-center gap-1 cursor-pointer"
+      >
+        <span id="lang-pill-zh" class="text-orange-400">中文</span>
+        <span class="text-slate-500">/</span>
+        <span id="lang-pill-en" class="text-slate-400">EN</span>
+      </button>
 
-    <div>
-      <label style="font-size:0.8rem; color:#9ca3af; text-align:left; display:block; margin-bottom:0.25rem;">Job status</label>
-      <select id="job-status">
-        <option value="en_route">🚛 En route to customer</option>
-        <option value="arrived">📍 Arrived at location</option>
-        <option value="in_progress">🔧 Job in progress</option>
-        <option value="complete">✅ Job complete</option>
-      </select>
+      <div id="gps-badge" class="flex items-center gap-1.5 text-xs text-slate-400 bg-white/5 px-2.5 py-1 rounded-full border border-white/10">
+        <span id="gps-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+        <span id="gps-text" data-i18n data-zh="定位未开启" data-en="GPS Off">定位未开启</span>
+      </div>
     </div>
+  </header>
 
-    <button class="btn btn-start" id="btn-start">▶ Start Tracking</button>
-    <button class="btn btn-stop" id="btn-stop" style="display:none;">⏹ Stop Tracking</button>
+  {!job ? (
+    <main class="flex-1 flex items-center justify-center p-6 text-center">
+      <div class="bg-[#10201a] border border-white/10 rounded-2xl p-8 max-w-sm">
+        <p class="text-4xl mb-3">⚠️</p>
+        <h1
+          class="text-lg font-bold text-white mb-2"
+          data-i18n
+          data-zh="工单链接无效或已过期"
+          data-en="Invalid or Expired Driver Link"
+        >
+          工单链接无效或已过期
+        </h1>
+        <p
+          class="text-slate-400 text-xs leading-relaxed"
+          data-i18n
+          data-zh="未找到对应的派单记录，请联系调度中心重新获取最新的司机定位链接。"
+          data-en="No active job found for this link. Please contact dispatch for an updated driver link."
+        >
+          未找到对应的派单记录，请联系调度中心重新获取最新的司机定位链接。
+        </p>
+        <a
+          href="/admin/dispatch"
+          class="inline-block mt-5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold"
+          data-i18n
+          data-zh="进入管理后台 →"
+          data-en="Go to Admin Panel →"
+        >
+          进入管理后台 →
+        </a>
+      </div>
+    </main>
+  ) : job.status === 'complete' ? (
+    <main class="flex-1 flex items-center justify-center p-6 text-center">
+      <div class="bg-[#10201a] border border-emerald-500/30 rounded-2xl p-8 max-w-sm">
+        <p class="text-4xl mb-3">✅</p>
+        <h1
+          class="text-lg font-bold text-white mb-2"
+          data-i18n
+          data-zh="本单服务已圆满完成！"
+          data-en="Job Marked Complete!"
+        >
+          本单服务已圆满完成！
+        </h1>
+        <p
+          class="text-slate-400 text-xs leading-relaxed"
+          data-i18n
+          data-zh={`订单 #${job.jobId} 已标记为完成，GPS 实时位置共享已自动停止。辛苦了！`}
+          data-en={`Order #${job.jobId} is complete and live GPS sharing has stopped. Great job!`}
+        >
+          订单 #{job.jobId} 已标记为完成，GPS 实时位置共享已自动停止。辛苦了！
+        </p>
+        <a
+          href="/admin/dispatch"
+          class="inline-block mt-5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold"
+          data-i18n
+          data-zh="返回智能调度后台 →"
+          data-en="Back to Dispatch Panel →"
+        >
+          返回智能调度后台 →
+        </a>
+      </div>
+    </main>
+  ) : (
+    <main class="flex-1 flex flex-col gap-4 p-4 max-w-md mx-auto w-full">
 
-    <div class="error" id="error-msg" style="display:none;"></div>
-    <div class="ping-count" id="ping-count"></div>
-    <div class="complete-banner" id="complete-banner" style="display:none;">
-      ✅ Job marked complete. You can close this page.
-    </div>
-  </div>
+      <!-- Job Info Card -->
+      <div class="bg-[#10201a] border border-emerald-500/25 rounded-2xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-orange-400 bg-orange-500/15 border border-orange-500/30 px-2.5 py-0.5 rounded-lg font-mono">
+            #{job.jobId}
+          </span>
+          <span
+            class="text-xs text-emerald-300 font-semibold"
+            data-i18n
+            data-zh={SERVICE_LABELS[job.serviceType]?.zh ?? job.serviceType}
+            data-en={SERVICE_LABELS[job.serviceType]?.en ?? job.serviceType}
+          >
+            {SERVICE_LABELS[job.serviceType]?.zh ?? job.serviceType}
+          </span>
+        </div>
 
-  <p style="margin-top:2rem; font-size:0.75rem; color:#4b5563; text-align:center;">
-    Keep this page open while on the job.<br/>
-    GPS updates every 15 seconds automatically.
-  </p>
+        <p class="text-white font-extrabold text-lg pt-1">{job.customerName}</p>
+        <p class="text-amber-200 text-sm font-medium">📍 {job.serviceAddress}</p>
 
-  <script>
-    const DRIVER_TOKEN = (document.getElementById('driver-card') as HTMLElement | null)?.dataset.token || '';
-    const UPDATE_INTERVAL = 15_000; // 15 seconds
+        {job.scheduledAt && (
+          <p class="text-slate-300 text-xs">
+            <span data-i18n data-zh="📅 预约时间：" data-en="📅 Scheduled: ">📅 预约时间：</span>
+            <strong class="text-white">{job.scheduledAt}</strong>
+          </p>
+        )}
 
-    const dot        = document.getElementById('dot');
-    const statusText = document.getElementById('status-text');
-    const coordsEl   = document.getElementById('coords-display');
-    const btnStart   = document.getElementById('btn-start');
-    const btnStop    = document.getElementById('btn-stop');
-    const errorMsg   = document.getElementById('error-msg');
-    const pingCount  = document.getElementById('ping-count');
-    const jobStatusEl = document.getElementById('job-status') as HTMLSelectElement | null;
-    const completeBanner = document.getElementById('complete-banner');
+        {job.notes && (
+          <p class="text-slate-300 text-xs bg-black/30 rounded-xl p-2.5 border border-white/5">
+            📝 {job.notes}
+          </p>
+        )}
 
-    let intervalId: ReturnType<typeof setInterval> | null = null;
-    let pings = 0;
+        <div class="pt-2 flex items-center gap-2">
+          <a
+            href={`tel:${job.customerPhone}`}
+            class="flex-1 text-center py-2.5 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold"
+            data-i18n
+            data-zh={`📞 拨打客户电话 (${job.customerPhone})`}
+            data-en={`📞 Call Client (${job.customerPhone})`}
+          >
+            📞 拨打客户电话 ({job.customerPhone})
+          </a>
+          <a
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.serviceAddress)}`}
+            target="_blank"
+            class="py-2.5 px-3 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-300 text-xs font-bold"
+            data-i18n
+            data-zh="🗺 Google 导航"
+            data-en="🗺 Google Maps"
+          >
+            🗺 Google 导航
+          </a>
+        </div>
+      </div>
 
-    function showError(msg: string) {
-      if (!errorMsg) return;
-      errorMsg.textContent = msg;
-      errorMsg.style.display = 'block';
+      <!-- Current Status Display -->
+      <div class="bg-[#10201a] border border-white/10 rounded-2xl p-4">
+        <p
+          class="text-xs text-slate-400 uppercase tracking-wider mb-1 font-semibold"
+          data-i18n
+          data-zh="当前上报状态"
+          data-en="Current Reported Status"
+        >
+          当前上报状态
+        </p>
+        <p
+          id="current-status-label"
+          class="text-white font-extrabold text-base"
+          data-i18n
+          data-zh={STATUS_LABELS[job.status]?.zh ?? job.status}
+          data-en={STATUS_LABELS[job.status]?.en ?? job.status}
+        >
+          {STATUS_LABELS[job.status]?.zh ?? job.status}
+        </p>
+        <p
+          id="last-ping-label"
+          class="text-slate-400 text-xs mt-1"
+          data-i18n
+          data-zh="尚未发送 GPS 定位信号"
+          data-en="No GPS ping sent yet"
+        >
+          尚未发送 GPS 定位信号
+        </p>
+      </div>
+
+      <!-- Status Selector Buttons -->
+      <div class="bg-[#10201a] border border-white/10 rounded-2xl p-4">
+        <p
+          class="text-xs text-slate-300 font-bold mb-3"
+          data-i18n
+          data-zh="👇 点击切换当前执行阶段（同步通知客户与 Telegram）"
+          data-en="👇 Tap to Update Job Stage (Syncs Client Page & Telegram)"
+        >
+          👇 点击切换当前执行阶段（同步通知客户与 Telegram）
+        </p>
+        <div class="grid grid-cols-2 gap-2.5" id="status-buttons">
+          {(
+            [
+              ['en_route',    '🚚 团队已出发', '🚚 Crew En Route',   'Stage 05 · 正在前往', 'Stage 05 · On the way'],
+              ['arrived',     '📍 已到达现场', '📍 Crew Arrived',    'Stage 05 · 抵达门口', 'Stage 05 · At location'],
+              ['in_progress', '🔨 服务进行中', '🔨 In Progress',     'Stage 06 · 装车/作业', 'Stage 06 · Working'],
+              ['complete',    '✅ 服务已完成', '✅ Job Complete',    'Stage 07 · 圆满收工', 'Stage 07 · All done'],
+            ] as const
+          ).map(([val, labelZh, labelEn, subZh, subEn]) => (
+            <button
+              type="button"
+              data-status={val}
+              class:list={[
+                'status-btn flex flex-col items-start p-3.5 rounded-xl border text-left transition-all cursor-pointer',
+                job.status === val
+                  ? 'border-orange-500 bg-orange-500/20 text-white shadow'
+                  : 'border-white/10 bg-[#091310] text-slate-300 hover:border-white/30',
+              ]}
+            >
+              <span class="font-bold text-sm" data-i18n data-zh={labelZh} data-en={labelEn}>{labelZh}</span>
+              <span class="text-[11px] text-slate-400 mt-0.5" data-i18n data-zh={subZh} data-en={subEn}>{subZh}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <!-- Start / Stop Sharing Button -->
+      <button
+        id="share-btn"
+        type="button"
+        class="w-full py-4 px-6 rounded-2xl font-extrabold text-white text-base bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 transition-all shadow-lg shadow-orange-500/25 cursor-pointer"
+        data-i18n
+        data-zh="📡 开始共享实时 GPS 位置"
+        data-en="📡 Start Live GPS Sharing"
+      >
+        📡 开始共享实时 GPS 位置
+      </button>
+
+      <!-- Error / Info Banner -->
+      <p id="info-banner" class="text-xs text-center text-slate-400 hidden"></p>
+
+      <p
+        class="text-[11px] text-slate-500 text-center mt-auto pt-2"
+        data-i18n
+        data-zh="行驶途中请保持此页面开启 · 位置每 15 秒自动同步一次 · 标记「服务已完成」后将自动停止定位"
+        data-en="Keep this screen open while driving · Location syncs every 15s · Stops automatically when marked Complete"
+      >
+        行驶途中请保持此页面开启 · 位置每 15 秒自动同步一次 · 标记「服务已完成」后将自动停止定位
+      </p>
+    </main>
+  )}
+
+  <script is:inline define:vars={{ driverToken: token, initialStatus: job?.status ?? 'assigned' }}>
+    (() => {
+    let lang = localStorage.getItem('mz_admin_lang') || 'zh';
+    const langToggleBtn = document.getElementById('lang-toggle-btn');
+    const langPillZh = document.getElementById('lang-pill-zh');
+    const langPillEn = document.getElementById('lang-pill-en');
+
+    function applyLang(nextLang) {
+      lang = nextLang;
+      localStorage.setItem('mz_admin_lang', lang);
+      document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+      if (langPillZh && langPillEn) {
+        if (lang === 'en') {
+          langPillEn.className = 'text-orange-400 font-extrabold';
+          langPillZh.className = 'text-slate-400';
+        } else {
+          langPillZh.className = 'text-orange-400 font-extrabold';
+          langPillEn.className = 'text-slate-400';
+        }
+      }
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const val = lang === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-zh');
+        if (val) el.textContent = val;
+      });
     }
-    function clearError() {
-      if (errorMsg) errorMsg.style.display = 'none';
+
+    langToggleBtn?.addEventListener('click', () => {
+      applyLang(lang === 'zh' ? 'en' : 'zh');
+    });
+
+    applyLang(lang);
+
+    if (!driverToken) return;
+
+    let currentStatus = initialStatus === 'pending' ? 'en_route' : initialStatus;
+    let watchId = null;
+    let intervalId = null;
+    let latestLat = null;
+    let latestLng = null;
+    let sharing = false;
+
+    const shareBtn     = document.getElementById('share-btn');
+    const gpsDot       = document.getElementById('gps-dot');
+    const gpsText      = document.getElementById('gps-text');
+    const statusLabel  = document.getElementById('current-status-label');
+    const lastPingEl   = document.getElementById('last-ping-label');
+    const infoBanner   = document.getElementById('info-banner');
+    const statusBtns   = document.querySelectorAll('.status-btn');
+
+    const STATUS_NAMES = {
+      assigned:    { zh: '已分配车队', en: 'Driver Assigned' },
+      en_route:    { zh: '🚚 团队正在前往客户地址', en: '🚚 Crew En Route to Client' },
+      arrived:     { zh: '📍 团队已到达现场', en: '📍 Crew Arrived at Location' },
+      in_progress: { zh: '🔨 正在提供服务中', en: '🔨 Job In Progress' },
+      complete:    { zh: '✅ 服务已完成 ✓', en: '✅ Job Complete ✓' },
+    };
+
+    statusBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.status;
+        if (!val) return;
+        currentStatus = val;
+
+        statusBtns.forEach(b => {
+          b.classList.remove('border-orange-500', 'bg-orange-500/20', 'text-white', 'shadow');
+          b.classList.add('border-white/10', 'bg-[#091310]', 'text-slate-300');
+        });
+        btn.classList.add('border-orange-500', 'bg-orange-500/20', 'text-white', 'shadow');
+        btn.classList.remove('border-white/10', 'bg-[#091310]', 'text-slate-300');
+
+        if (statusLabel && STATUS_NAMES[val]) {
+          statusLabel.textContent = lang === 'en' ? STATUS_NAMES[val].en : STATUS_NAMES[val].zh;
+        }
+
+        if (latestLat !== null && latestLng !== null) {
+          sendUpdate(latestLat, latestLng, currentStatus);
+        } else {
+          sendUpdate(43.6532, -79.3832, currentStatus);
+        }
+
+        if (val === 'complete') {
+          stopSharing();
+          showBanner(
+            lang === 'en'
+              ? '🎉 Job marked complete! GPS sharing stopped.'
+              : '🎉 订单已标记为完成！GPS 定位共享已停止。',
+            'green'
+          );
+        }
+      });
+    });
+
+    shareBtn?.addEventListener('click', () => {
+      if (sharing) {
+        stopSharing();
+      } else {
+        startSharing();
+      }
+    });
+
+    function startSharing() {
+      if (!navigator.geolocation) {
+        showBanner(
+          lang === 'en' ? 'Geolocation is not supported by your browser.' : '您的手机浏览器不支持 GPS 定位。',
+          'red'
+        );
+        return;
+      }
+
+      sharing = true;
+      if (shareBtn) {
+        shareBtn.textContent = lang === 'en' ? '⏹ Stop Sharing GPS' : '⏹ 停止共享位置';
+        shareBtn.className = 'w-full py-4 px-6 rounded-2xl font-extrabold text-white text-base bg-slate-700 hover:bg-slate-600 transition-all cursor-pointer';
+      }
+      setGpsStatus('searching');
+
+      watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          latestLat = pos.coords.latitude;
+          latestLng = pos.coords.longitude;
+          setGpsStatus('live');
+        },
+        (err) => {
+          setGpsStatus('error');
+          showBanner(
+            lang === 'en'
+              ? `GPS error: ${err.message} — please allow location access.`
+              : `GPS 权限提示: ${err.message} — 请在浏览器设置中允许位置权限。`,
+            'amber'
+          );
+        },
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+      );
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          latestLat = pos.coords.latitude;
+          latestLng = pos.coords.longitude;
+          setGpsStatus('live');
+          sendUpdate(latestLat, latestLng, currentStatus);
+        },
+        () => {},
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+
+      intervalId = setInterval(() => {
+        if (latestLat !== null && latestLng !== null) {
+          sendUpdate(latestLat, latestLng, currentStatus);
+        }
+      }, 15_000);
     }
 
-    async function sendLocation(lat: number, lng: number) {
-      const status = jobStatusEl?.value || 'in_progress';
+    function stopSharing() {
+      sharing = false;
+      if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+      if (intervalId !== null) { clearInterval(intervalId); intervalId = null; }
+      setGpsStatus('off');
+      if (shareBtn) {
+        shareBtn.textContent = lang === 'en' ? '📡 Start Live GPS Sharing' : '📡 开始共享实时 GPS 位置';
+        shareBtn.className = 'w-full py-4 px-6 rounded-2xl font-extrabold text-white text-base bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 transition-all shadow-lg shadow-orange-500/25 cursor-pointer';
+      }
+    }
+
+    async function sendUpdate(lat, lng, status) {
       try {
         const res = await fetch('/api/location/update', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ driverToken: DRIVER_TOKEN, lat, lng, status }),
+          body: JSON.stringify({ driverToken, lat, lng, status }),
         });
-        if (!res.ok) {
+
+        if (res.ok) {
+          const now = new Date().toLocaleTimeString(lang === 'en' ? 'en-CA' : 'zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          if (lastPingEl) {
+            lastPingEl.textContent =
+              lang === 'en'
+                ? `✓ Last synced: ${now} (Client & Telegram updated)`
+                : `✓ 最新同步时间：${now} (客户页面与 Telegram 已更新)`;
+          }
+        } else {
           const msg = await res.text();
-          showError(`Server error: ${msg}`);
-          return;
+          showBanner(`Sync notice: ${msg}`, 'amber');
         }
-        clearError();
-        pings++;
-        if (pingCount) pingCount.textContent = `${pings} update${pings === 1 ? '' : 's'} sent`;
-
-        // If job marked complete — stop tracking and show banner
-        if (status === 'complete') {
-          stopTracking();
-          if (completeBanner) completeBanner.style.display = 'block';
-        }
-      } catch (err) {
-        showError('Network error — check your connection');
+      } catch {
+        showBanner(
+          lang === 'en' ? 'Network error — retrying in 15s.' : '网络信号不佳 — 15秒后将自动重试同步。',
+          'amber'
+        );
       }
     }
 
-    function getAndSend() {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const { latitude: lat, longitude: lng, accuracy } = pos.coords;
-          if (coordsEl) coordsEl.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)} ± ${Math.round(accuracy)}m`;
-          sendLocation(lat, lng);
-        },
-        (err) => showError(`GPS error: ${err.message}`),
-        { enableHighAccuracy: true, timeout: 10_000, maximumAge: 5_000 },
-      );
-    }
-
-    function startTracking() {
-      if (!('geolocation' in navigator)) {
-        showError('GPS not available on this device');
-        return;
+    function setGpsStatus(state) {
+      if (!gpsDot || !gpsText) return;
+      gpsDot.className = 'w-2 h-2 rounded-full';
+      if (state === 'live') {
+        gpsDot.classList.add('bg-emerald-400', 'animate-pulse');
+        gpsText.textContent = lang === 'en' ? 'GPS Live' : 'GPS 实时定位中';
+      } else if (state === 'searching') {
+        gpsDot.classList.add('bg-amber-400', 'animate-ping');
+        gpsText.textContent = lang === 'en' ? 'Searching GPS…' : '正在获取卫星定位…';
+      } else if (state === 'error') {
+        gpsDot.classList.add('bg-red-400');
+        gpsText.textContent = lang === 'en' ? 'GPS Blocked' : 'GPS 权限受限';
+      } else {
+        gpsDot.classList.add('bg-slate-500');
+        gpsText.textContent = lang === 'en' ? 'GPS Off' : '定位未开启';
       }
-      dot?.classList.add('active');
-      if (statusText) statusText.textContent = 'Tracking active';
-      if (btnStart) btnStart.style.display = 'none';
-      if (btnStop) btnStop.style.display = 'block';
-      getAndSend(); // immediate first ping
-      intervalId = setInterval(getAndSend, UPDATE_INTERVAL);
     }
 
-    function stopTracking() {
-      if (intervalId) clearInterval(intervalId);
-      intervalId = null;
-      dot?.classList.remove('active');
-      if (statusText) statusText.textContent = 'Tracking stopped';
-      if (btnStart) btnStart.style.display = 'block';
-      if (btnStop) btnStop.style.display = 'none';
+    function showBanner(msg, color = 'amber') {
+      if (!infoBanner) return;
+      infoBanner.textContent = msg;
+      infoBanner.className = 'text-xs text-center rounded-xl px-3 py-2.5 font-medium ';
+      if (color === 'green') infoBanner.className += 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      else if (color === 'red') infoBanner.className += 'bg-red-500/15 text-red-300 border border-red-500/30';
+      else infoBanner.className += 'bg-amber-500/15 text-amber-300 border border-amber-500/30';
+      infoBanner.classList.remove('hidden');
     }
-
-    btnStart?.addEventListener('click', startTracking);
-    btnStop?.addEventListener('click', stopTracking);
-
-    // Auto-start if page reloaded after tracking was active (visibilitychange)
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && intervalId === null) {
-        // Page came back into view — prompt to restart
-        if (statusText) statusText.textContent = 'Tap Start to resume';
-      }
-    });
+    })();
   </script>
 </body>
 </html>

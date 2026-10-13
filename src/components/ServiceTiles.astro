@@ -15,87 +15,80 @@ const tiles = [
     name: isZh ? '搬家搬运' : 'Moving',
     symbol: '▣',
     img: '/nexus-team-hero.webp',
-    href: `${base}/#estimate?service=move`,
-    desc: isZh ? '小型面包车 / 货车' : 'Van / Box Truck',
+    href: `${base}/?service=move#addons`,
+    serviceKey: 'move',
   },
   {
     id: 'junk',
-    name: isZh ? '杂物清运' : 'Junk Removal',
+    name: isZh ? '杂物清运' : 'Junk removal',
     symbol: '♧',
     img: '/services/junk.jpg',
-    href: `${base}/#estimate?service=junk`,
-    desc: isZh ? '皮卡 / 拖斗装载' : 'Pickup / Trailer Load',
+    href: `${base}/?service=junk#addons`,
+    serviceKey: 'junk',
   },
   {
     id: 'clean',
-    name: isZh ? '房间清洁' : 'Room Cleaning',
+    name: isZh ? '房间清洁' : 'Room cleaning',
     symbol: '⌂',
     img: '/services/clean.jpg',
-    href: `${base}/#estimate?service=clean`,
-    desc: isZh ? '退租 / 搬入深度保洁' : 'Move-in / Move-out Deep Clean',
+    href: `${base}/?service=clean#addons`,
+    serviceKey: 'clean',
   },
   {
     id: 'yard',
-    name: isZh ? '庭院管理' : 'Yard Care',
+    name: isZh ? '庭院管理' : 'Yard care',
     symbol: '❧',
     img: '/services/yard.jpg',
-    href: `${base}/#estimate?service=yard`,
-    desc: isZh ? '除草 / 落叶 / 四季维护' : 'Mowing, Weeding & Leaf Care',
+    href: `${base}/?service=yard#addons`,
+    serviceKey: 'yard',
   },
   {
     id: 'snow',
-    name: isZh ? '冬季铲雪' : 'Snow Clearing',
+    name: isZh ? '冬季铲雪' : 'Snow clearing',
     symbol: '❄',
     img: '/services/snow.jpg',
-    href: `${base}/#estimate?service=snow`,
-    desc: isZh ? '车道按次 / 包季铲雪' : 'Per-visit / Season Driveways',
+    href: `${base}/?service=snow#addons`,
+    serviceKey: 'snow',
   },
   {
     id: 'bundle',
-    name: isZh ? '搬家套餐' : 'Moving Bundles',
+    name: isZh ? '搬家套餐' : 'Moving bundles',
     symbol: '✦',
     img: '/services/move-branded.webp',
     href: `${base}/#packages`,
-    desc: isZh ? '组合立省 $25–$50' : 'Save $25–$50 on Bundles',
+    serviceKey: '',
   },
 ];
 ---
 
-<section id="services" class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 -mt-6 relative z-10" aria-label="NEXUS Service Tiles">
-  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+<section id="services" class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-5 pb-2 relative z-10" aria-label="Services">
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
     {
       tiles.map((tile) => (
         <a
           href={tile.href}
-          class="group relative flex flex-col overflow-hidden rounded-2xl border border-ink-700/60 bg-ink-900 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-orange-500/80 hover:shadow-lg hover:shadow-orange-500/10"
+          data-tile-service={tile.serviceKey || undefined}
+          class="group flex flex-col overflow-hidden rounded-xl border border-ink-700/60 bg-ink-900 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-orange-500/80 hover:shadow-md"
         >
-          <!-- Image Container -->
-          <div class="h-28 sm:h-32 w-full overflow-hidden bg-ink-950 relative">
+          <div class="h-28 sm:h-32 lg:h-[140px] w-full overflow-hidden bg-ink-950 relative">
             <img
               src={tile.img}
               alt={tile.name}
-              class="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-108"
+              class="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
               loading="lazy"
             />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
-            <span class="absolute top-2 left-2 text-xs font-bold text-white bg-black/50 backdrop-blur-md px-2 py-0.5 rounded-md">
-              {tile.symbol}
-            </span>
           </div>
 
-          <!-- Bottom Card Content -->
-          <div class="p-3 sm:p-3.5 flex flex-col justify-between flex-1">
-            <div class="flex items-center justify-between">
-              <strong class="text-sm sm:text-[15px] font-bold text-ink-100 group-hover:text-orange-400 transition-colors">
-                {tile.name}
-              </strong>
-              <span class="text-lg font-bold text-orange-400 opacity-60 transition-transform group-hover:translate-x-1 group-hover:opacity-100">
-                ›
-              </span>
-            </div>
-            <p class="mt-1 text-[11px] text-ink-400 font-medium">
-              {tile.desc}
-            </p>
+          <div class="p-3 flex items-center gap-2">
+            <span class="text-xl text-emerald-500 font-bold leading-none" aria-hidden="true">
+              {tile.symbol}
+            </span>
+            <strong class="text-sm sm:text-[15px] font-bold text-ink-100 group-hover:text-orange-400 transition-colors leading-tight">
+              {tile.name}
+            </strong>
+            <b class="ml-auto text-xl font-normal text-ink-400 group-hover:text-orange-400 group-hover:translate-x-0.5 transition-all" aria-hidden="true">
+              ›
+            </b>
           </div>
         </a>
       ))

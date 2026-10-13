@@ -10,13 +10,14 @@ export const prerender = false;
 
 import type { APIContext } from 'astro';
 import { getJobByDriverToken, updateJobLocation, type JobStatus } from '@/lib/jobs';
+import { notifyTelegramForJob } from '@/lib/admin';
 import { getEnv } from '@/lib/cf-env';
 
 const VALID_STATUSES: JobStatus[] = ['assigned', 'en_route', 'arrived', 'in_progress', 'complete'];
 
 // Simple in-memory rate limiter per driverToken (resets on Worker cold start — good enough for this scale)
 const rlMap = new Map<string, { count: number; windowStart: number }>();
-function checkRate(key: string, maxPerMin = 10): boolean {
+function checkRate(key: string, maxPerMin = 15): boolean {
   const now = Date.now();
   const entry = rlMap.get(key) ?? { count: 0, windowStart: now };
   if (now - entry.windowStart > 60_000) {
@@ -29,7 +30,7 @@ function checkRate(key: string, maxPerMin = 10): boolean {
   return true;
 }
 
-export async function POST({ request, locals }: APIContext) {
+export async function POST({ request, url, locals }: APIContext) {
   const env = getEnv(locals);
   const kv = env?.JOBS;
   if (!kv) return new Response('Service unavailable', { status: 503 });
@@ -52,7 +53,7 @@ export async function POST({ request, locals }: APIContext) {
   }
 
   if (!checkRate(driverToken)) {
-    return new Response('Rate limit — max 10 updates/min', { status: 429 });
+    return new Response('Rate limit — max 15 updates/min', { status: 429 });
   }
 
   // Validate lat/lng bounds
@@ -65,11 +66,20 @@ export async function POST({ request, locals }: APIContext) {
     return new Response('Invalid or expired driver token', { status: 401 });
   }
 
-  if (job.status === 'complete') {
-    return new Response('Job already marked complete', { status: 409 });
-  }
+  const prevStatus = job.status;
+  const updated = await updateJobLocation(kv, job, lat, lng, status as JobStatus);
 
-  await updateJobLocation(kv, job, lat, lng, status as JobStatus);
+  // Notify Telegram only when the driver transitions status (not every 15s GPS ping)
+  if (prevStatus !== status) {
+    await notifyTelegramForJob(
+      kv,
+      env,
+      updated,
+      'status_change',
+      `📍 司机上报状态变更：${updated.driverName || '车队'}`,
+      url.origin
+    ).catch(() => {});
+  }
 
   return new Response(JSON.stringify({ ok: true, trackToken: job.trackToken }), {
     status: 200,

@@ -10,196 +10,179 @@ const isZh = locale === 'zh';
 const base = isZh ? '/zh' : '';
 ---
 
-<section id="platform" class="py-20 border-b border-ink-800/60 scroll-mt-20" aria-labelledby="platform-title">
+<section id="platform" class="py-14 border-b border-ink-800 scroll-mt-20" aria-labelledby="platform-title">
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
     <!-- Section Head -->
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-6" data-reveal>
       <div class="max-w-3xl">
-        <span class="text-xs font-bold uppercase tracking-widest text-orange-500">
-          {isZh ? 'NEXUS 服务' : 'NEXUS Services'}
+        <span class="text-xs font-extrabold uppercase tracking-wider text-[#f47614] block">
+          {isZh ? 'NEXUS 服务' : 'NEXUS services'}
         </span>
         <h2 id="platform-title" class="font-expanded mt-2 text-3xl font-extrabold text-ink-100 sm:text-4xl">
-          {isZh ? '选择您的搬家团队' : 'Choose your moving team'}
+          {isZh ? '团队介绍' : 'Meet our teams'}
         </h2>
-        <p class="mt-3 text-base sm:text-lg text-ink-300">
+        <p class="mt-3 text-base sm:text-[16px] text-ink-300 leading-relaxed">
           {isZh
-            ? '每部车对应一组团队。您可指定团队，也可由平台按区域与条件协调；初期不设独家区域。'
-            : 'One team per vehicle. Request a team or let NEXUS coordinate by area and requirements. Flexible GTA coverage.'}
+            ? '了解团队人员、车辆及服务区域，可预约您喜欢的团队；未指定时由 NEXUS 为您协调安排。'
+            : 'Explore crew, vehicles and service areas, then request your preferred team. If you have no preference, NEXUS will coordinate a suitable team.'}
         </p>
       </div>
-
-      <a
-        href={`${base}/#estimate`}
-        class="inline-flex items-center gap-2 rounded-xl border border-ink-600 bg-ink-900/80 px-5 py-3 text-sm font-bold text-ink-100 hover:border-orange-500 hover:text-orange-400 transition-colors whitespace-nowrap self-start md:self-auto"
-      >
-        {isZh ? '选择服务并预估 →' : 'Choose services & estimate →'}
-      </a>
     </div>
 
-    <!-- Demo Disclaimer Note -->
-    <div class="mt-8 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs sm:text-sm font-medium text-amber-300 flex items-start gap-3">
-      <span class="text-lg leading-none">ℹ️</span>
-      <div>
-        <strong>{isZh ? '团队展示说明：' : 'Team Verification Note:'}</strong>
-        <span>
-          {isZh
-            ? '团队资料为页面示例，尚未核验或启用；不展示虚构的档期与评价。执行团队在订单确认时由平台审核备档。'
-            : 'These are example team pages. Crew, vehicles, area and availability are verified before assignment; no fictional reviews are displayed.'}
-        </span>
-      </div>
-    </div>
-
-    <!-- 3 Team Cards Grid -->
-    <div class="mt-10 grid gap-6 md:grid-cols-3" data-stagger>
+    <!-- 3 Team Cards Grid (Matching boss's card order: 1. NEXUS Quality Teams, 2. NEXUS 001, 3. NEXUS 002) -->
+    <div class="mt-6 grid gap-5 md:grid-cols-3" data-stagger>
       
-      <!-- Team 001: 张师傅团队 -->
-      <article class="group flex flex-col overflow-hidden rounded-2xl border border-ink-700/60 bg-ink-900 shadow-sm transition-all duration-300 hover:border-orange-500/80 hover:-translate-y-1">
-        <div class="relative h-48 w-full overflow-hidden bg-ink-950">
-          <img
-            src="/nexus-team-hero.webp"
-            alt={isZh ? '张师傅团队' : 'Zhang Team'}
-            class="h-full w-full object-cover object-[65%_center] transition-transform duration-500 group-hover:scale-105"
-            loading="lazy"
-          />
-          <div class="absolute inset-0 bg-gradient-to-t from-ink-900 via-transparent to-transparent"></div>
-          <span class="absolute top-3 left-3 rounded-md bg-[#064532] text-[#f4c360] px-2.5 py-1 text-xs font-black tracking-wide border border-[#0a5840]">
-            NEXUS 001
-          </span>
-        </div>
-
-        <div class="p-5 flex-1 flex flex-col justify-between">
-          <div>
-            <h3 class="text-xl font-bold text-ink-100 group-hover:text-orange-400 transition-colors">
-              {isZh ? '张师傅团队 · 示例' : 'Zhang Team · Example'}
-            </h3>
-            <p class="mt-2 text-sm text-ink-300 leading-relaxed">
-              {isZh ? '模拟：2018 年从业 · 箱式货车 · 密西沙加及多伦多西区' : 'Example: since 2018 · Box truck · Mississauga & West Toronto'}
-            </p>
-
-            <div class="mt-4 border-t border-ink-800/80 pt-3 text-xs text-ink-400 space-y-1">
-              <div class="flex items-center gap-1.5">
-                <span class="text-orange-400">◌</span>
-                <span>{isZh ? '档期待确认' : 'Schedule pending'}</span>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <span class="text-orange-400">◌</span>
-                <span>{isZh ? '暂无已核验评价' : 'No verified reviews yet'}</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-6 grid grid-cols-2 gap-2.5 pt-2">
-            <a
-              href={`${base}/#estimate?team=001`}
-              class="inline-flex justify-center items-center rounded-xl bg-[#064b36] hover:bg-[#086347] text-white px-3 py-2.5 text-xs sm:text-sm font-bold transition-colors"
-            >
-              {isZh ? '预约本团队' : 'Request Team'}
-            </a>
-            <a
-              href={`${base}/team/001`}
-              class="inline-flex justify-center items-center rounded-xl border border-ink-600 hover:border-ink-500 bg-ink-800/40 text-ink-200 px-3 py-2.5 text-xs sm:text-sm font-semibold transition-colors"
-            >
-              {isZh ? '专属主页' : 'Team Page'}
-            </a>
-          </div>
-        </div>
-      </article>
-
-      <!-- Team 002: 李师傅团队 -->
-      <article class="group flex flex-col overflow-hidden rounded-2xl border border-ink-700/60 bg-ink-900 shadow-sm transition-all duration-300 hover:border-orange-500/80 hover:-translate-y-1">
-        <div class="relative h-48 w-full overflow-hidden bg-ink-950">
-          <img
-            src="/nexus-platform-hero.webp"
-            alt={isZh ? '李师傅团队' : 'Li Team'}
-            class="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
-            loading="lazy"
-          />
-          <div class="absolute inset-0 bg-gradient-to-t from-ink-900 via-transparent to-transparent"></div>
-          <span class="absolute top-3 left-3 rounded-md bg-[#064532] text-[#f4c360] px-2.5 py-1 text-xs font-black tracking-wide border border-[#0a5840]">
-            NEXUS 002
-          </span>
-        </div>
-
-        <div class="p-5 flex-1 flex flex-col justify-between">
-          <div>
-            <h3 class="text-xl font-bold text-ink-100 group-hover:text-orange-400 transition-colors">
-              {isZh ? '李师傅团队 · 示例' : 'Li Team · Example'}
-            </h3>
-            <p class="mt-2 text-sm text-ink-300 leading-relaxed">
-              {isZh ? '模拟：2020 年从业 · 皮卡与拖斗 · 万锦及士嘉堡' : 'Example: since 2020 · Pickup & trailer · Markham & Scarborough'}
-            </p>
-
-            <div class="mt-4 border-t border-ink-800/80 pt-3 text-xs text-ink-400 space-y-1">
-              <div class="flex items-center gap-1.5">
-                <span class="text-orange-400">◌</span>
-                <span>{isZh ? '档期待确认' : 'Schedule pending'}</span>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <span class="text-orange-400">◌</span>
-                <span>{isZh ? '暂无已核验评价' : 'No verified reviews yet'}</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-6 grid grid-cols-2 gap-2.5 pt-2">
-            <a
-              href={`${base}/#estimate?team=002`}
-              class="inline-flex justify-center items-center rounded-xl bg-[#064b36] hover:bg-[#086347] text-white px-3 py-2.5 text-xs sm:text-sm font-bold transition-colors"
-            >
-              {isZh ? '预约本团队' : 'Request Team'}
-            </a>
-            <a
-              href={`${base}/team/002`}
-              class="inline-flex justify-center items-center rounded-xl border border-ink-600 hover:border-ink-500 bg-ink-800/40 text-ink-200 px-3 py-2.5 text-xs sm:text-sm font-semibold transition-colors"
-            >
-              {isZh ? '专属主页' : 'Team Page'}
-            </a>
-          </div>
-        </div>
-      </article>
-
-      <!-- NEXUS Central Dispatch: 由 NEXUS 协调团队 -->
-      <article class="group flex flex-col overflow-hidden rounded-2xl border border-orange-500/40 bg-gradient-to-b from-ink-900 via-ink-900 to-[#07241c] shadow-sm transition-all duration-300 hover:border-orange-500 hover:-translate-y-1">
+      <!-- 1. NEXUS 优质团队 / NEXUS Quality Teams -->
+      <article class="group flex flex-col overflow-hidden rounded-2xl border border-ink-800 border-t-4 border-t-[#ffd23f] bg-ink-900 shadow-[0_14px_34px_rgba(8,62,48,0.08)] transition-all duration-300 hover:border-[#f47614] hover:-translate-y-0.5">
         <div class="relative h-48 w-full overflow-hidden bg-ink-950">
           <img
             src="/fleet.jpg"
-            alt={isZh ? '由 NEXUS 协调团队' : 'NEXUS Central Dispatch'}
-            class="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+            alt={isZh ? 'NEXUS 车队与服务装备' : 'NEXUS truck, pickup and trailer fleet'}
+            class="h-full w-full object-cover object-[63%_center] transition-transform duration-500 group-hover:scale-105"
             loading="lazy"
           />
-          <div class="absolute inset-0 bg-gradient-to-t from-ink-900 via-transparent to-transparent"></div>
-          <span class="absolute top-3 left-3 rounded-md bg-orange-500 text-white px-2.5 py-1 text-xs font-bold tracking-wide">
-            {isZh ? '服务协调' : 'Central Dispatch'}
-          </span>
         </div>
 
         <div class="p-5 flex-1 flex flex-col justify-between">
           <div>
-            <h3 class="text-xl font-bold text-ink-100 group-hover:text-orange-400 transition-colors">
-              {isZh ? '由 NEXUS 协调团队' : 'Let NEXUS Coordinate'}
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#f47614] block">
+              {isZh ? '服务协调' : 'Service coordination'}
+            </span>
+            <h3 class="mt-2 text-xl sm:text-[22px] font-bold text-ink-100 group-hover:text-[#f47614] transition-colors">
+              {isZh ? 'NEXUS 优质团队' : 'NEXUS Quality Teams'}
             </h3>
             <p class="mt-2 text-sm text-ink-300 leading-relaxed">
-              {isZh ? '核对区域、日期、车辆与人员后再确认执行团队。全大多伦多灵活就近匹配。' : 'We review area, date, vehicle and crew requirements before confirming the executing team.'}
+              {isZh
+                ? '我们核对区域、日期、车辆与人数，再与您确认服务安排。'
+                : 'We review your area, date, vehicle and crew needs, then confirm the arrangements with you.'}
             </p>
 
-            <div class="mt-4 border-t border-ink-800/80 pt-3 text-xs text-ink-400 space-y-1">
+            <div class="mt-4 border-t border-ink-800 pt-3 text-xs sm:text-[13px] text-ink-300 space-y-1.5">
               <div class="flex items-center gap-1.5">
-                <span class="text-orange-400">◌</span>
-                <span>{isZh ? '人工确认 & 质量把关' : 'Manual verification & quality control'}</span>
+                <span class="text-[#f47614]">◌</span>
+                <span>{isZh ? '人工确认' : 'Manual confirmation'}</span>
               </div>
               <div class="flex items-center gap-1.5">
-                <span class="text-orange-400">◌</span>
-                <span>{isZh ? '区域灵活协调 · 无死角' : 'Flexible GTA coverage · No dead zones'}</span>
+                <span class="text-[#f47614]">◌</span>
+                <span>{isZh ? '区域灵活协调' : 'Flexible service areas'}</span>
               </div>
             </div>
           </div>
 
-          <div class="mt-6 pt-2">
+          <div class="mt-5 pt-2">
             <a
-              href={`${base}/#estimate`}
-              class="w-full inline-flex justify-center items-center rounded-xl bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 text-xs sm:text-sm font-bold shadow-md transition-colors"
+              href={`${base}/#addons`}
+              class="inline-flex justify-center items-center rounded-lg bg-[#064b36] hover:bg-[#086347] text-white px-5 py-2.5 text-sm font-bold transition-colors"
             >
-              {isZh ? '选择服务并预估 →' : 'Choose services & estimate →'}
+              {isZh ? '选择服务并预估' : 'Choose services and estimate'}
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- 2. Team 001: 张师傅团队 -->
+      <article class="group flex flex-col overflow-hidden rounded-2xl border border-ink-800 border-t-4 border-t-[#ffd23f] bg-ink-900 shadow-[0_14px_34px_rgba(8,62,48,0.08)] transition-all duration-300 hover:border-[#f47614] hover:-translate-y-0.5">
+        <div class="relative h-48 w-full overflow-hidden bg-ink-950">
+          <img
+            src="/nexus-team-hero.webp"
+            alt={isZh ? '张师傅团队与 NEXUS 厢式货车' : 'Zhang Team crew beside a NEXUS box truck'}
+            class="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+            loading="lazy"
+          />
+        </div>
+
+        <div class="p-5 flex-1 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#f47614] block">
+              NEXUS 001
+            </span>
+            <h3 class="mt-2 text-xl sm:text-[22px] font-bold text-ink-100 group-hover:text-[#f47614] transition-colors">
+              {isZh ? '张师傅团队' : 'Zhang Team'}
+            </h3>
+            <p class="mt-2 text-sm text-ink-300 leading-relaxed">
+              {isZh
+                ? '2018 年从业 · 箱式货车 · 密西沙加及多伦多西区'
+                : 'Since 2018 · Box truck · Mississauga & west Toronto'}
+            </p>
+
+            <div class="mt-4 border-t border-ink-800 pt-3 text-xs sm:text-[13px] text-ink-300 space-y-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[#f47614]">◌</span>
+                <span>{isZh ? '档期可预约' : 'Schedule available'}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[#f47614]">◌</span>
+                <span>{isZh ? '固定带队与车辆' : 'Dedicated crew & truck'}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 grid grid-cols-2 gap-2 pt-2">
+            <a
+              href={`${base}/?team=001&service=move#booking`}
+              class="inline-flex justify-center items-center rounded-lg bg-[#064b36] hover:bg-[#086347] text-white px-3 py-2.5 text-sm font-bold transition-colors"
+            >
+              {isZh ? '预约本团队' : 'Request this team'}
+            </a>
+            <a
+              href={`${base}/team/001`}
+              class="inline-flex justify-center items-center rounded-lg border-2 border-ink-700 hover:border-[#f47614] bg-ink-950 text-ink-100 px-3 py-2.5 text-sm font-bold transition-colors"
+            >
+              {isZh ? '专属主页' : 'Team page'}
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- 3. Team 002: 李师傅团队 -->
+      <article class="group flex flex-col overflow-hidden rounded-2xl border border-ink-800 border-t-4 border-t-[#ffd23f] bg-ink-900 shadow-[0_14px_34px_rgba(8,62,48,0.08)] transition-all duration-300 hover:border-[#f47614] hover:-translate-y-0.5">
+        <div class="relative h-48 w-full overflow-hidden bg-ink-950">
+          <img
+            src="/nexus-platform-hero.webp"
+            alt={isZh ? '李师傅团队与 NEXUS 服务车辆' : 'Li Team moving crew and truck'}
+            class="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+            loading="lazy"
+          />
+        </div>
+
+        <div class="p-5 flex-1 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#f47614] block">
+              NEXUS 002
+            </span>
+            <h3 class="mt-2 text-xl sm:text-[22px] font-bold text-ink-100 group-hover:text-[#f47614] transition-colors">
+              {isZh ? '李师傅团队' : 'Li Team'}
+            </h3>
+            <p class="mt-2 text-sm text-ink-300 leading-relaxed">
+              {isZh
+                ? '2020 年从业 · 皮卡与拖斗 · 万锦及士嘉堡'
+                : 'Since 2020 · Pickup & trailer · Markham & Scarborough'}
+            </p>
+
+            <div class="mt-4 border-t border-ink-800 pt-3 text-xs sm:text-[13px] text-ink-300 space-y-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[#f47614]">◌</span>
+                <span>{isZh ? '档期可预约' : 'Schedule available'}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[#f47614]">◌</span>
+                <span>{isZh ? '固定带队与车辆' : 'Dedicated crew & vehicle'}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 grid grid-cols-2 gap-2 pt-2">
+            <a
+              href={`${base}/?team=002&service=move#booking`}
+              class="inline-flex justify-center items-center rounded-lg bg-[#064b36] hover:bg-[#086347] text-white px-3 py-2.5 text-sm font-bold transition-colors"
+            >
+              {isZh ? '预约本团队' : 'Request this team'}
+            </a>
+            <a
+              href={`${base}/team/002`}
+              class="inline-flex justify-center items-center rounded-lg border-2 border-ink-700 hover:border-[#f47614] bg-ink-950 text-ink-100 px-3 py-2.5 text-sm font-bold transition-colors"
+            >
+              {isZh ? '专属主页' : 'Team page'}
             </a>
           </div>
         </div>

@@ -7,371 +7,299 @@ interface Props {
 
 const { locale } = Astro.props;
 const isZh = locale === 'zh';
+const base = isZh ? '/zh' : '';
+
+const categories = [
+  {
+    key: 'realtor',
+    symbol: '⌂',
+    title: isZh ? '地产经纪' : 'Real estate agents',
+    intro: isZh
+      ? '为客户衔接看房、成交交接与搬入搬出，可一起安排搬家、清运和房间清洁。'
+      : 'Coordinate moving, removal and cleaning around viewings, closing and a client’s move.',
+    ctaHref: `${base}/partner/jack-zhang`,
+    ctaLabel: isZh ? '查看合作伙伴主页' : 'View partner page',
+    infoLabel: isZh ? '经纪介绍' : 'Realtor introduction',
+    partners: [
+      {
+        name: isZh ? 'Jack Zhang｜地产经纪' : 'Jack Zhang | Realtor',
+        portrait: '/partners/realtor-jack.webp',
+        logoPos: '',
+        intro: isZh
+          ? '服务密西沙加及怡陶碧谷的住宅买卖，协助客户安排交房、搬家及搬后清洁。'
+          : 'Residential sales in Mississauga and Etobicoke, coordinating handover, moving and cleaning.',
+        date: '2026-09-28',
+        photo: '/services/move.jpg',
+        project: isZh ? '公寓交房与搬入安排' : 'Condo handover & move-in',
+        body: isZh
+          ? '两卧室公寓：家具防护、装车搬运及搬后清洁；提前核对电梯预约与停车位置。'
+          : 'Two-bedroom condo: furniture protection, moving and cleaning; check elevator reservations and parking in advance.',
+      },
+      {
+        name: isZh ? 'Amy Chen｜地产经纪' : 'Amy Chen | Realtor',
+        portrait: '/partners/realtor-amy.webp',
+        logoPos: '',
+        intro: isZh
+          ? '关注万锦及列治文山家庭客户，提供中英文沟通及入住服务衔接。'
+          : 'Helping families in Markham and Richmond Hill, with bilingual communication and move-in coordination.',
+        date: '2026-09-21',
+        photo: '/services/clean.jpg',
+        project: isZh ? '独立屋出售前整理' : 'Pre-sale house preparation',
+        body: isZh
+          ? '清运闲置家具，清洁主要房间并整理后院；与业主确认保留及清运物品清单。'
+          : 'Remove unwanted furniture, clean key rooms and tidy the yard; confirm which items to retain or remove.',
+      },
+    ],
+  },
+  {
+    key: 'realty',
+    symbol: '▤',
+    title: isZh ? '地产公司' : 'Real estate companies',
+    intro: isZh
+      ? '为多位经纪及项目客户建立统一的预约入口，便于协调交房后的家居服务。'
+      : 'A shared booking entry for agents and project clients, with home services around property handover.',
+    ctaHref: `${base}/#partners`,
+    ctaLabel: isZh ? '洽谈合作' : 'Discuss a partnership',
+    infoLabel: isZh ? '公司介绍' : 'Company introduction',
+    partners: [
+      {
+        name: isZh ? '枫桥地产' : 'Maple Bridge Realty',
+        portrait: '',
+        logoPos: '0% 0%',
+        intro: isZh
+          ? '住宅交易服务团队，为经纪客户协调搬迁与房屋交接。'
+          : 'A residential brokerage coordinating relocation and property handover for its agents’ clients.',
+        date: '2026-09-27',
+        photo: '/services/clean.jpg',
+        project: isZh ? '新居交付服务组合' : 'New-home handover bundle',
+        body: isZh
+          ? '搬入前房间清洁、包装材料准备与搬家预约；分阶段确认客户需求和服务时间。'
+          : 'Pre-move cleaning, packing preparation and moving requests; confirm scope and timing in stages.',
+      },
+      {
+        name: isZh ? '湖岸置业' : 'Lakeshore Realty',
+        portrait: '',
+        logoPos: '100% 0%',
+        intro: isZh
+          ? '服务湖岸社区买卖及出租客户，协助安排入住与退租整理。'
+          : 'Serving lakeshore buyers, sellers and renters, with move-in and move-out coordination.',
+        date: '2026-09-18',
+        photo: '/services/junk.jpg',
+        project: isZh ? '租赁房屋退租交接' : 'Rental move-out handover',
+        body: isZh
+          ? '旧家具清运、搬出装车与退租清洁；钥匙交接和垃圾处置费用另行确认。'
+          : 'Furniture removal, loading and move-out cleaning; confirm key handover and disposal charges separately.',
+      },
+    ],
+  },
+  {
+    key: 'property',
+    symbol: '▦',
+    title: isZh ? '物业管理' : 'Property management',
+    intro: isZh
+      ? '围绕住户迁入迁出、公共区域整理与季节性房屋维护，协调所需服务。'
+      : 'Coordinate move-ins, move-outs, common-area tidy-ups and seasonal home services.',
+    ctaHref: `${base}/#partners`,
+    ctaLabel: isZh ? '洽谈合作' : 'Discuss a partnership',
+    infoLabel: isZh ? '公司介绍' : 'Company introduction',
+    partners: [
+      {
+        name: isZh ? '枫庭物业' : 'Maple Court Management',
+        portrait: '',
+        logoPos: '0% 50%',
+        intro: isZh
+          ? '管理多户住宅，协调住户搬迁、公共区域维护和季节性服务。'
+          : 'Managing multi-unit housing, resident moves, common-area care and seasonal services.',
+        date: '2026-09-26',
+        photo: '/services/yard.jpg',
+        project: isZh ? '秋季庭院与通道整理' : 'Autumn yard & walkway care',
+        body: isZh
+          ? '收集落叶、整理庭院与清运杂物；服务边界和物业通行规则提前确认。'
+          : 'Leaf collection, yard tidying and clutter removal; confirm boundaries and access rules beforehand.',
+      },
+      {
+        name: isZh ? '湖景社区管理' : 'Lakeview Community Management',
+        portrait: '',
+        logoPos: '100% 50%',
+        intro: isZh
+          ? '服务联排住宅社区，按季节协调清洁、清运及冬季维护。'
+          : 'Serving townhouse communities with cleaning, removal and winter maintenance.',
+        date: '2026-09-17',
+        photo: '/services/snow.jpg',
+        project: isZh ? '冬季铲雪方案准备' : 'Winter snow plan preparation',
+        body: isZh
+          ? '登记车道及人行道范围，讨论降雪后的出勤安排与路线衔接。'
+          : 'Map driveways and walkways and coordinate snowfall visits and service routes.',
+      },
+    ],
+  },
+  {
+    key: 'renovation',
+    symbol: '⌁',
+    title: isZh ? '装修公司' : 'Renovation companies',
+    intro: isZh
+      ? '装修前后可衔接物品搬运、杂物清运与完工后的房间清洁。'
+      : 'Connect packing and moving, debris removal and room cleaning before or after renovation.',
+    ctaHref: `${base}/#partners`,
+    ctaLabel: isZh ? '洽谈合作' : 'Discuss a partnership',
+    infoLabel: isZh ? '公司介绍' : 'Company introduction',
+    partners: [
+      {
+        name: isZh ? '匠居装修' : 'Craft Home Renovation',
+        portrait: '',
+        logoPos: '0% 100%',
+        intro: isZh
+          ? '住宅局部翻新团队，协调装修前搬运保护与完工后空间整理。'
+          : 'A home renovation crew coordinating pre-work furniture protection and post-work tidying.',
+        date: '2026-09-25',
+        photo: '/services/junk.jpg',
+        project: isZh ? '厨房翻新前搬运清运' : 'Pre-renovation kitchen clearance',
+        body: isZh
+          ? '移动可搬运家具并清走普通杂物；建筑废料、危险材料及拆卸工程须另行确认。'
+          : 'Move loose furniture and remove ordinary clutter; construction waste, hazardous materials and demolition need separate confirmation.',
+      },
+      {
+        name: isZh ? '新境家装' : 'New Space Renovation',
+        portrait: '',
+        logoPos: '100% 100%',
+        intro: isZh
+          ? '提供室内更新服务，协助客户衔接家具搬回及完工清洁。'
+          : 'Interior updates with coordination for furniture return and completion cleaning.',
+        date: '2026-09-16',
+        photo: '/services/clean.jpg',
+        project: isZh ? '地下室完工整理' : 'Basement completion tidy-up',
+        body: isZh
+          ? '按现场情况安排家具搬回及房间清洁；细粉尘、特殊污渍与施工材料处置先确认范围。'
+          : 'Arrange furniture return and room cleaning after inspection; confirm fine dust, special stains and material disposal scope.',
+      },
+    ],
+  },
+];
 ---
 
-<section id="partners" class="py-20 border-b border-ink-800/60 scroll-mt-20" aria-labelledby="partner-title">
+<section id="partner-catalog" class="py-14 border-b border-ink-800 scroll-mt-20" aria-labelledby="partner-title">
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-6" data-reveal>
       <div class="max-w-3xl">
-        <span class="text-xs font-bold uppercase tracking-widest text-orange-500">
-          {isZh ? '合作伙伴生态' : 'Partner Ecosystem'}
+        <span class="text-xs font-extrabold uppercase tracking-wider text-[#f47614] block">
+          {isZh ? '合作伙伴' : 'Partners'}
         </span>
         <h2 id="partner-title" class="font-expanded mt-2 text-3xl font-extrabold text-ink-100 sm:text-4xl">
-          {isZh ? '认识合作伙伴，查看近期项目' : 'Meet Partners & Collaborative Projects'}
+          {isZh ? '认识合作伙伴，查看近期项目' : 'Meet partners and see recent work'}
         </h2>
-        <p class="mt-3 text-base sm:text-lg text-ink-300">
+        <p class="mt-3 text-base sm:text-[16px] text-ink-300 leading-relaxed">
           {isZh
-            ? '按合作类型了解服务衔接，并按发布日期查看已核实的项目与动态。每一位伙伴均享有专属推荐入口与专属跟进。'
-            : 'Explore service coordination across real estate, property management, and renovation. Partners get dedicated referral links and tracking.'}
+            ? '选择合作类型，了解经纪与公司介绍及近期相关服务项目。'
+            : 'Choose a category for realtor and company profiles and recent coordinated projects.'}
         </p>
       </div>
-
-      <button
-        type="button"
-        id="open-partner-modal"
-        class="inline-flex items-center gap-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white px-5 py-3 text-sm font-bold shadow-md transition-all self-start md:self-auto"
-      >
-        {isZh ? '洽谈商务合作 →' : 'Discuss a Partnership →'}
-      </button>
     </div>
 
-    <!-- 4 Partner Category Accordions / Disclosures -->
-    <div class="mt-10 space-y-4" data-stagger>
-      
-      <!-- Category 1: 地产经纪 -->
-      <details class="group rounded-2xl border border-ink-700/60 bg-ink-900 overflow-hidden shadow-sm transition-all" open>
-        <summary class="flex items-center justify-between p-5 sm:p-6 cursor-pointer select-none hover:bg-ink-850/50 transition-colors list-none">
-          <div class="flex items-center gap-4">
-            <span class="grid size-11 place-items-center rounded-xl bg-orange-500/15 text-orange-400 font-bold text-xl border border-orange-500/30">
-              ⌂
-            </span>
-            <div>
-              <h3 class="text-lg sm:text-xl font-bold text-ink-100">
-                {isZh ? '地产经纪' : 'Real Estate Agents'}
-              </h3>
-              <p class="text-xs sm:text-sm text-ink-400 mt-0.5">
-                {isZh ? '为客户衔接成交交接、搬入搬出与清洁清运。' : 'Coordinate moving, removal, and cleaning around viewings and property closing.'}
-              </p>
-            </div>
-          </div>
-          <span class="text-xs font-bold text-orange-400 group-open:rotate-180 transition-transform">
-            ▼
-          </span>
-        </summary>
-
-        <div class="p-5 sm:p-6 pt-0 border-t border-ink-800/80 mt-4">
-          <div class="text-xs text-amber-400/80 mb-4 bg-amber-500/10 p-2.5 rounded-lg border border-amber-500/20">
-            ℹ️ {isZh ? '以下姓名、介绍及合作项目均为模拟展示；人物照片与项目相片为服务示意。' : 'The following profiles and projects are illustrative examples demonstrating platform integration.'}
-          </div>
-
-          <div class="grid gap-6 md:grid-cols-2">
-            <!-- Jack Zhang -->
-            <article class="flex flex-col sm:flex-row gap-4 rounded-xl border border-ink-800 bg-ink-950/60 p-4">
-              <img
-                src="/partners/realtor-jack.webp"
-                alt="Jack Zhang"
-                class="size-20 sm:size-24 rounded-xl object-cover border border-ink-700/80 shrink-0"
-                loading="lazy"
-              />
-              <div class="flex-1">
-                <div class="flex items-center justify-between">
-                  <h4 class="font-bold text-ink-100 text-base">Jack Zhang｜{isZh ? '地产经纪' : 'Realtor'}</h4>
-                  <span class="text-[11px] text-ink-400">2026-09-28</span>
-                </div>
-                <p class="text-xs text-ink-300 mt-1">
-                  {isZh ? '服务密西沙加及怡陶碧谷的住宅买卖，协助客户安排交房、搬家及搬后清洁。' : 'Serving residential clients in Mississauga & Etobicoke with seamless moving and closing turnover.'}
-                </p>
-                <div class="mt-3 pt-2.5 border-t border-ink-800/60">
-                  <span class="text-[11px] font-bold text-orange-400 block mb-0.5">
-                    {isZh ? '合作项目：公寓交房与搬入安排' : 'Project: Condo Closing & Move-in'}
-                  </span>
-                  <p class="text-[11px] text-ink-400">
-                    {isZh ? '两卧室公寓：家具防护、装车搬运及搬后深度清洁；提前核对电梯预约与停车位。' : '2-bedroom condo: furniture protection, loading, transport, and deep turnover clean.'}
-                  </p>
+    <!-- 4 Partner Category Disclosures -->
+    <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+      {
+        categories.map((cat) => (
+          <details
+            name="partner-category"
+            class="group rounded-2xl border border-ink-800 bg-ink-900 overflow-hidden shadow-[0_14px_34px_rgba(8,62,48,0.08)] transition-all open:col-span-full"
+          >
+            <summary class="flex flex-col justify-between min-h-[205px] group-open:min-h-0 p-5 cursor-pointer select-none hover:bg-ink-850 group-open:bg-ink-850 group-open:border-b group-open:border-ink-800 transition-colors list-none">
+              <div class="flex items-start gap-3.5">
+                <span
+                  class="grid size-12 shrink-0 place-items-center rounded-xl bg-[#f47614]/15 text-[#f47614] font-bold text-2xl border border-[#f47614]/30"
+                  aria-hidden="true"
+                >
+                  {cat.symbol}
+                </span>
+                <div>
+                  <h3 class="text-xl font-bold text-ink-100">{cat.title}</h3>
+                  <small class="text-xs text-ink-400 block mt-0.5">
+                    {isZh ? '点击查看介绍与相关项目' : 'Open profiles & related projects'}
+                  </small>
                 </div>
               </div>
-            </article>
 
-            <!-- Amy Chen -->
-            <article class="flex flex-col sm:flex-row gap-4 rounded-xl border border-ink-800 bg-ink-950/60 p-4">
-              <img
-                src="/partners/realtor-amy.webp"
-                alt="Amy Chen"
-                class="size-20 sm:size-24 rounded-xl object-cover border border-ink-700/80 shrink-0"
-                loading="lazy"
-              />
-              <div class="flex-1">
-                <div class="flex items-center justify-between">
-                  <h4 class="font-bold text-ink-100 text-base">Amy Chen｜{isZh ? '地产经纪' : 'Realtor'}</h4>
-                  <span class="text-[11px] text-ink-400">2026-09-21</span>
+              <p class="my-4 text-sm text-ink-300 leading-relaxed flex-1">
+                {cat.intro}
+              </p>
+
+              <span class="flex items-center justify-between gap-3 text-sm font-bold text-ink-200">
+                <span>{isZh ? '查看详情' : 'View details'}</span>
+                <span class="text-xl leading-none transition-transform duration-200 group-open:rotate-180" aria-hidden="true">
+                  ⌄
+                </span>
+              </span>
+            </summary>
+
+            <div class="p-5 sm:p-6">
+              <section>
+                <h4 class="text-lg font-bold text-ink-100 mb-4">
+                  {isZh ? '伙伴介绍与相关项目' : 'Partner profiles & related projects'}
+                </h4>
+
+                <div class="grid gap-4 md:grid-cols-2 mb-5">
+                  {cat.partners.map((ex) => (
+                    <article class="rounded-xl border border-ink-800 bg-ink-950 overflow-hidden flex flex-col">
+                      {ex.portrait ? (
+                        <img
+                          src={ex.portrait}
+                          alt={ex.name}
+                          class="w-full aspect-[3/2] object-cover object-[center_32%]"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div
+                          role="img"
+                          aria-label={ex.name}
+                          class="w-full border-b border-ink-800"
+                          style={`aspect-ratio: 2.25; background-color: #ffffff; background-image: url('/partners/company-logos.webp'); background-repeat: no-repeat; background-size: 200% 300%; background-position: ${ex.logoPos};`}
+                        />
+                      )}
+
+                      <div class="p-4 flex-1 flex flex-col">
+                        <div>
+                          <span class="inline-block rounded bg-[#e7f5ef] text-[#176b52] px-2 py-0.5 text-xs font-bold">
+                            {cat.title}
+                          </span>
+                          <h5 class="mt-2 text-base font-bold text-ink-100">{ex.name}</h5>
+                          <strong class="mt-3 mb-1 block text-xs font-bold text-[#f47614]">
+                            {cat.infoLabel}
+                          </strong>
+                          <p class="text-sm text-ink-300 leading-relaxed">{ex.intro}</p>
+                        </div>
+
+                        <div class="mt-3 pt-3 border-t border-ink-800">
+                          <time datetime={ex.date} class="block text-xs text-ink-400 mb-2">
+                            {ex.date}
+                          </time>
+                          <img
+                            src={ex.photo}
+                            alt={ex.project}
+                            class="w-full h-28 object-cover rounded-lg mb-2.5"
+                            loading="lazy"
+                          />
+                          <small class="block text-xs font-bold text-[#f47614] mb-0.5">
+                            {isZh ? '相关合作项目' : 'Coordinated project'}
+                          </small>
+                          <strong class="block text-sm font-bold text-ink-100">{ex.project}</strong>
+                          <p class="mt-1 text-sm text-ink-300 leading-relaxed">{ex.body}</p>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
                 </div>
-                <p class="text-xs text-ink-300 mt-1">
-                  {isZh ? '关注万锦及列治文山家庭客户，提供中英文沟通及全套安顿与入住服务衔接。' : 'Focused on Markham & Richmond Hill families, providing bilingual support for home turnover.'}
-                </p>
-                <div class="mt-3 pt-2.5 border-t border-ink-800/60">
-                  <span class="text-[11px] font-bold text-orange-400 block mb-0.5">
-                    {isZh ? '合作项目：独立屋出售前整理' : 'Project: Pre-Listing Detached Clear-out'}
-                  </span>
-                  <p class="text-[11px] text-ink-400">
-                    {isZh ? '清运闲置旧家具，清洁主要房间并整理后院杂草落叶；提升售房视觉形象。' : 'Unwanted furniture removal, deep room scrub, and front/backyard lawn cleanup.'}
-                  </p>
-                </div>
-              </div>
-            </article>
-          </div>
-        </div>
-      </details>
+              </section>
 
-      <!-- Category 2: 地产公司 -->
-      <details class="group rounded-2xl border border-ink-700/60 bg-ink-900 overflow-hidden shadow-sm transition-all">
-        <summary class="flex items-center justify-between p-5 sm:p-6 cursor-pointer select-none hover:bg-ink-850/50 transition-colors list-none">
-          <div class="flex items-center gap-4">
-            <span class="grid size-11 place-items-center rounded-xl bg-emerald-500/15 text-emerald-400 font-bold text-xl border border-emerald-500/30">
-              ▤
-            </span>
-            <div>
-              <h3 class="text-lg sm:text-xl font-bold text-ink-100">
-                {isZh ? '地产公司 / 经纪行' : 'Realty Brokerages & Teams'}
-              </h3>
-              <p class="text-xs sm:text-sm text-ink-400 mt-0.5">
-                {isZh ? '为经纪和项目客户协调交房后的家居服务，支持大客户统一协议。' : 'Shared service hub for brokerage agents and property handover clients.'}
-              </p>
+              <a
+                href={cat.ctaHref}
+                class="inline-flex items-center rounded-lg border-2 border-ink-700 bg-ink-950 px-4 py-2.5 text-sm font-bold text-ink-100 hover:border-[#f47614] transition-colors"
+              >
+                {cat.ctaLabel}
+              </a>
             </div>
-          </div>
-          <span class="text-xs font-bold text-orange-400 group-open:rotate-180 transition-transform">
-            ▼
-          </span>
-        </summary>
-
-        <div class="p-5 sm:p-6 pt-0 border-t border-ink-800/80 mt-4">
-          <div class="grid gap-4 md:grid-cols-2">
-            <div class="rounded-xl border border-ink-800 bg-ink-950/60 p-4">
-              <h4 class="font-bold text-ink-100 text-sm">{isZh ? '枫桥地产 · 公司合作示例' : 'Maple Bridge Realty (Example)'}</h4>
-              <p class="text-xs text-ink-300 mt-1">
-                {isZh ? '新居交付服务组合：搬入前房间清洁、包装材料准备与搬家预约；分阶段确认客户需求。' : 'New home handover: pre-move sanitization, packaging delivery, and priority mover dispatch.'}
-              </p>
-            </div>
-            <div class="rounded-xl border border-ink-800 bg-ink-950/60 p-4">
-              <h4 class="font-bold text-ink-100 text-sm">{isZh ? '湖岸置业 · 公司合作示例' : 'Lakeshore Properties (Example)'}</h4>
-              <p class="text-xs text-ink-300 mt-1">
-                {isZh ? '租赁房屋退租交接：旧家具清运、搬出装车与退租清洁；交房验收合格有保障。' : 'Tenant turnover packages: furniture haul-away, moving, and inspection-ready cleaning.'}
-              </p>
-            </div>
-          </div>
-        </div>
-      </details>
-
-      <!-- Category 3: 物业管理 -->
-      <details class="group rounded-2xl border border-ink-700/60 bg-ink-900 overflow-hidden shadow-sm transition-all">
-        <summary class="flex items-center justify-between p-5 sm:p-6 cursor-pointer select-none hover:bg-ink-850/50 transition-colors list-none">
-          <div class="flex items-center gap-4">
-            <span class="grid size-11 place-items-center rounded-xl bg-blue-500/15 text-blue-400 font-bold text-xl border border-blue-500/30">
-              ▦
-            </span>
-            <div>
-              <h3 class="text-lg sm:text-xl font-bold text-ink-100">
-                {isZh ? '物业管理公司' : 'Property Management'}
-              </h3>
-              <p class="text-xs sm:text-sm text-ink-400 mt-0.5">
-                {isZh ? '协调住户迁入迁出、公共区域整理与季节性铲雪及绿化维护。' : 'Coordinate move-ins, move-outs, groundskeeping, and seasonal snow clearing.'}
-              </p>
-            </div>
-          </div>
-          <span class="text-xs font-bold text-orange-400 group-open:rotate-180 transition-transform">
-            ▼
-          </span>
-        </summary>
-
-        <div class="p-5 sm:p-6 pt-0 border-t border-ink-800/80 mt-4">
-          <div class="grid gap-4 md:grid-cols-2">
-            <div class="rounded-xl border border-ink-800 bg-ink-950/60 p-4">
-              <h4 class="font-bold text-ink-100 text-sm">{isZh ? '枫庭物业 · 住宅管理示例' : 'Maple Court Management (Example)'}</h4>
-              <p class="text-xs text-ink-300 mt-1">
-                {isZh ? '秋季庭院与通道整理：落叶清理、公共绿化杂草整备与大件弃置物统一清运。' : 'Autumn groundskeeping, leaf collection, and bulk waste disposal for multi-unit properties.'}
-              </p>
-            </div>
-            <div class="rounded-xl border border-ink-800 bg-ink-950/60 p-4">
-              <h4 class="font-bold text-ink-100 text-sm">{isZh ? '湖景社区管理 · 联排社区示例' : 'Lakeview Community Care (Example)'}</h4>
-              <p class="text-xs text-ink-300 mt-1">
-                {isZh ? '冬季铲雪与防滑方案：提前登记车道与步道，降雪超5cm触发24小时铲雪与环保盐播撒。' : 'Winter snow management: registered driveway lanes, 5cm storm triggers, and eco-salting.'}
-              </p>
-            </div>
-          </div>
-        </div>
-      </details>
-
-      <!-- Category 4: 装修公司 -->
-      <details class="group rounded-2xl border border-ink-700/60 bg-ink-900 overflow-hidden shadow-sm transition-all">
-        <summary class="flex items-center justify-between p-5 sm:p-6 cursor-pointer select-none hover:bg-ink-850/50 transition-colors list-none">
-          <div class="flex items-center gap-4">
-            <span class="grid size-11 place-items-center rounded-xl bg-purple-500/15 text-purple-400 font-bold text-xl border border-purple-500/30">
-              ⌁
-            </span>
-            <div>
-              <h3 class="text-lg sm:text-xl font-bold text-ink-100">
-                {isZh ? '装修与翻新公司' : 'Renovation Contractors'}
-              </h3>
-              <p class="text-xs sm:text-sm text-ink-400 mt-0.5">
-                {isZh ? '装修前后衔接物品搬运暂存、旧物废料清运与完工深度保洁。' : 'Pre-renovation furniture moving, debris haul-away, and post-reno fine cleaning.'}
-              </p>
-            </div>
-          </div>
-          <span class="text-xs font-bold text-orange-400 group-open:rotate-180 transition-transform">
-            ▼
-          </span>
-        </summary>
-
-        <div class="p-5 sm:p-6 pt-0 border-t border-ink-800/80 mt-4">
-          <div class="grid gap-4 md:grid-cols-2">
-            <div class="rounded-xl border border-ink-800 bg-ink-950/60 p-4">
-              <h4 class="font-bold text-ink-100 text-sm">{isZh ? '匠居装修 · 翻新服务示例' : 'MasterFit Renovation (Example)'}</h4>
-              <p class="text-xs text-ink-300 mt-1">
-                {isZh ? '厨房与卫生间翻新前清空：可搬运家具移位防护，旧橱柜杂物清运，腾出作业场地。' : 'Pre-reno clear-out: furniture protection, temporary staging, and old cabinet debris removal.'}
-              </p>
-            </div>
-            <div class="rounded-xl border border-ink-800 bg-ink-950/60 p-4">
-              <h4 class="font-bold text-ink-100 text-sm">{isZh ? '新境家装 · 室内更新示例' : 'NewSpace Home Interior (Example)'}</h4>
-              <p class="text-xs text-ink-300 mt-1">
-                {isZh ? '地下室与整屋完工整理：石膏粉尘深度吸尘除尘、门窗缝隙清洁、家具回迁复位。' : 'Post-reno fine detail clean: drywall dust vacuuming, glass polishing, and furniture return.'}
-              </p>
-            </div>
-          </div>
-        </div>
-      </details>
-
+          </details>
+        ))
+      }
     </div>
-
-    <!-- Bottom Note -->
-    <p class="mt-8 text-xs text-ink-400 text-center">
-      {isZh
-        ? '服务案例仅在取得客户与合作伙伴授权并核实后发布；当前页面展示仅为平台流程说明。'
-        : 'Case studies are published with partner consent. All verified partners receive dedicated dispatch priority.'}
-    </p>
   </div>
 </section>
-
-<!-- Partner Inquiry Modal -->
-<div id="partner-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200">
-  <div class="relative w-full max-w-lg rounded-2xl border border-ink-700 bg-ink-900 p-6 sm:p-8 shadow-2xl text-ink-100">
-    <button type="button" id="close-partner-modal" class="absolute top-4 right-4 text-ink-400 hover:text-ink-100 text-xl font-bold">
-      ✕
-    </button>
-
-    <h3 class="text-2xl font-bold text-ink-100">
-      {isZh ? '洽谈商务合作' : 'Join Partner Network'}
-    </h3>
-    <p class="mt-2 text-xs sm:text-sm text-ink-300">
-      {isZh
-        ? '欢迎地产经纪、物业管理、装修公司等洽谈长期合作。我们将为您开通专属推荐链接与专人对接通道。'
-        : 'For realtors, property managers, and renovation contractors. Get custom referral tools and priority dispatch.'}
-    </p>
-
-    <form id="partner-form" class="mt-6 space-y-4">
-      <div>
-        <label class="block text-xs font-semibold text-ink-300 mb-1">{isZh ? '您的姓名 / 机构名称' : 'Name / Company'}</label>
-        <input type="text" name="name" required class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2.5 text-sm text-ink-100 focus:border-orange-500 focus:outline-none" placeholder={isZh ? '例如：Jack Zhang / 枫桥地产' : 'e.g. Jack Zhang / Maple Bridge Realty'} />
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-ink-300 mb-1">{isZh ? '联系电话' : 'Phone'}</label>
-          <input type="tel" name="phone" required class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2.5 text-sm text-ink-100 focus:border-orange-500 focus:outline-none" placeholder="(416) 000-0000" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-ink-300 mb-1">{isZh ? '电子邮箱' : 'Email'}</label>
-          <input type="email" name="email" required class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2.5 text-sm text-ink-100 focus:border-orange-500 focus:outline-none" placeholder="name@domain.ca" />
-        </div>
-      </div>
-
-      <div>
-        <label class="block text-xs font-semibold text-ink-300 mb-1">{isZh ? '合作类型' : 'Partner Type'}</label>
-        <select name="type" class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2.5 text-sm text-ink-100 focus:border-orange-500 focus:outline-none">
-          <option value="realtor">{isZh ? '地产经纪 (Realtor)' : 'Real Estate Agent'}</option>
-          <option value="realty">{isZh ? '地产公司 / 经纪行 (Brokerage)' : 'Realty Brokerage'}</option>
-          <option value="property">{isZh ? '物业管理公司 (Property Management)' : 'Property Management'}</option>
-          <option value="renovation">{isZh ? '装修 / 翻新公司 (Renovation)' : 'Renovation Contractor'}</option>
-          <option value="other">{isZh ? '其他合作形式 (Other)' : 'Other Collaboration'}</option>
-        </select>
-      </div>
-
-      <div>
-        <label class="block text-xs font-semibold text-ink-300 mb-1">{isZh ? '合作需求或说明' : 'Notes / Collaboration details'}</label>
-        <textarea name="notes" rows="3" class="w-full rounded-xl border border-ink-700 bg-ink-950 px-3.5 py-2 text-sm text-ink-100 focus:border-orange-500 focus:outline-none" placeholder={isZh ? '请简述您的主要服务区域或客户需求...' : 'Briefly describe your client needs or service area...'}></textarea>
-      </div>
-
-      <button type="submit" id="partner-submit-btn" class="w-full rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 text-sm shadow-md transition-colors">
-        {isZh ? '提交合作意向' : 'Submit Partnership Request'}
-      </button>
-      <div id="partner-success-msg" class="hidden text-center text-xs font-bold text-emerald-400 mt-2">
-        ✓ {isZh ? '合作意向已提交！平台专员将在 2 个工作小时内与您联系。' : 'Enquiry received! Our team will contact you within 2 business hours.'}
-      </div>
-    </form>
-  </div>
-</div>
-
-<script>
-  (function () {
-    const openBtn = document.getElementById('open-partner-modal');
-    const closeBtn = document.getElementById('close-partner-modal');
-    const modal = document.getElementById('partner-modal');
-    const form = document.getElementById('partner-form');
-    const successMsg = document.getElementById('partner-success-msg');
-    const submitBtn = document.getElementById('partner-submit-btn');
-
-    if (openBtn && modal) {
-      openBtn.addEventListener('click', () => {
-        modal.classList.remove('opacity-0', 'pointer-events-none');
-      });
-    }
-
-    if (closeBtn && modal) {
-      closeBtn.addEventListener('click', () => {
-        modal.classList.add('opacity-0', 'pointer-events-none');
-      });
-    }
-
-    if (modal) {
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) {
-          modal.classList.add('opacity-0', 'pointer-events-none');
-        }
-      });
-    }
-
-    if (form && successMsg && submitBtn) {
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        submitBtn.setAttribute('disabled', 'true');
-        submitBtn.textContent = '...';
-
-        try {
-          const formData = new FormData(form as HTMLFormElement);
-          const payload = {
-            kind: 'partner_inquiry',
-            name: formData.get('name'),
-            phone: formData.get('phone'),
-            email: formData.get('email'),
-            partnerType: formData.get('type'),
-            notes: formData.get('notes'),
-            createdAt: new Date().toISOString(),
-          };
-
-          // Save to Cloudflare backend API
-          await fetch('/api/book', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-          });
-        } catch (err) {
-          console.error(err);
-        }
-
-        successMsg.classList.remove('hidden');
-        submitBtn.textContent = '✓';
-        setTimeout(() => {
-          if (modal) modal.classList.add('opacity-0', 'pointer-events-none');
-        }, 2500);
-      });
-    }
-  })();
-</script>

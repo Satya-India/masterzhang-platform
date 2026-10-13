@@ -1,50 +1,63 @@
 /**
  * POST /api/admin/login
- * ---------------------
- * Checks ADMIN_PASSWORD env secret, sets a signed httpOnly session cookie.
+ * GET  /api/admin/login?logout=1
+ * ------------------------------
+ * Supports both Master Admin login and Employee / Crew PIN login.
  */
 
 export const prerender = false;
 
 import type { APIContext } from 'astro';
 import { getEnv } from '@/lib/cf-env';
+import { authenticateCredentials } from '@/lib/admin';
 
-const COOKIE_NAME = 'mz_admin';
-const COOKIE_MAX_AGE = 60 * 60 * 10; // 10 hours
+export async function GET({ url, cookies, redirect }: APIContext) {
+  if (url.searchParams.get('logout') === '1') {
+    cookies.delete('mz_admin', { path: '/' });
+    return redirect('/admin/login');
+  }
+  return redirect('/admin/login');
+}
 
-export async function POST({ request, locals, redirect }: APIContext) {
+export async function POST({ request, cookies, locals }: APIContext) {
   const env = getEnv(locals);
-  const adminPassword: string = env?.ADMIN_PASSWORD ?? '';
+  const kv = env?.JOBS;
 
-  let password = '';
+  let body: { username?: string; password?: string };
   try {
-    const form = await request.formData();
-    password = (form.get('password') as string) ?? '';
+    body = await request.json();
   } catch {
-    return new Response('Bad request', { status: 400 });
+    return new Response(JSON.stringify({ ok: false, error: '请求格式错误 (Bad JSON)' }), { status: 400 });
   }
 
-  if (!adminPassword) {
-    // ADMIN_PASSWORD secret not set — block access
-    return new Response('Admin access not configured. Set ADMIN_PASSWORD secret.', { status: 503 });
+  const username = String(body.username || '').trim();
+  const password = String(body.password || '').trim();
+
+  const auth = await authenticateCredentials(kv, env, username, password);
+  if (!auth) {
+    return new Response(
+      JSON.stringify({ ok: false, error: '账号或密码/PIN码错误，请重试' }),
+      { status: 401, headers: { 'Content-Type': 'application/json' } }
+    );
   }
 
-  // Simple string comparison. For production, use bcrypt — but for a 1-3 person
-  // operation this is acceptable. Replace with a hashed check when scaling up.
-  const valid = password === adminPassword;
-
-  if (!valid) {
-    return redirect('/admin/login?error=1', 302);
-  }
-
-  // Sign a simple session token: base64(timestamp:password_hash_prefix)
-  const sessionValue = btoa(`${Date.now()}:${adminPassword.slice(0, 8)}`);
-
-  return new Response(null, {
-    status: 302,
-    headers: {
-      Location: '/admin/dispatch',
-      'Set-Cookie': `${COOKIE_NAME}=${sessionValue}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${COOKIE_MAX_AGE}`,
-    },
+  // Set HTTP-only session cookie valid for 14 days
+  cookies.set('mz_admin', auth.cookieValue, {
+    path: '/',
+    httpOnly: true,
+    secure: true,
+    sameSite: 'lax',
+    maxAge: 60 * 60 * 24 * 14,
   });
+
+  return new Response(
+    JSON.stringify({
+      ok: true,
+      session: auth.session,
+    }),
+    {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }
+  );
 }
