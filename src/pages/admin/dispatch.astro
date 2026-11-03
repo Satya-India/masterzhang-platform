@@ -153,26 +153,22 @@ const tgConnected = Boolean(tgConfig.enabled && tgConfig.botToken && tgConfig.ch
           <span id="lang-pill-en" class="text-slate-300">EN</span>
         </button>
 
-        <!-- Telegram Status Pill -->
+        <!-- Telegram Status / Quick Settings Button -->
         <button
           type="button"
           id="header-tg-btn"
-          class={`text-xs px-3 py-1.5 rounded-xl border font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-            tgConnected
-              ? 'bg-sky-500/15 text-sky-300 border-sky-500/30 hover:bg-sky-500/25'
-              : 'bg-amber-500/15 text-amber-300 border-amber-500/30 hover:bg-amber-500/25'
-          }`}
+          class="text-xs px-3 py-1.5 rounded-xl border font-semibold flex items-center gap-1.5 transition-all cursor-pointer bg-sky-500/15 text-sky-300 border-sky-500/30 hover:bg-sky-500/25"
+          title="打开 Telegram 通知设置"
         >
           <span>✈️</span>
           <span
             data-i18n
-            data-zh={tgConnected ? `Telegram 已连接${tgConfig.botUsername ? ` (@${tgConfig.botUsername})` : ''}` : '配置 Telegram 机器人'}
-            data-en={tgConnected ? `Telegram Linked${tgConfig.botUsername ? ` (@${tgConfig.botUsername})` : ''}` : 'Setup Telegram Bot'}
+            data-zh="Telegram 通知设置"
+            data-en="Telegram Alerts"
           >
-            {tgConnected
-              ? `Telegram 已连接${tgConfig.botUsername ? ` (@${tgConfig.botUsername})` : ''}`
-              : '配置 Telegram 机器人'}
+            Telegram 通知设置
           </span>
+          <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
         </button>
 
         <button
@@ -243,28 +239,6 @@ const tgConnected = Boolean(tgConfig.enabled && tgConfig.botToken && tgConfig.ch
           data-en={`👥 Staff & Crew Access (${employees.length})`}
         >
           👥 员工与车队账号 ({employees.length})
-        </button>
-      )}
-
-      {session.role !== 'driver' && (
-        <button
-          type="button"
-          data-tab="telegram"
-          class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer bg-white/5 text-slate-300 hover:text-white flex items-center gap-1.5"
-        >
-          <span data-i18n data-zh="🤖 Telegram 机器人联动" data-en="🤖 Telegram Bot Integration">
-            🤖 Telegram 机器人联动
-          </span>
-          {(!tgConfig.botToken || !tgConfig.chatId) && (
-            <span
-              class="px-1.5 py-0.2 rounded-full bg-amber-500 text-black text-[10px] font-extrabold"
-              data-i18n
-              data-zh="待绑定"
-              data-en="Setup"
-            >
-              待绑定
-            </span>
-          )}
         </button>
       )}
     </div>
@@ -1148,259 +1122,134 @@ const tgConnected = Boolean(tgConfig.enabled && tgConfig.botToken && tgConfig.ch
       </section>
     )}
 
-    <!-- ================================================================ -->
-    <!-- TAB 3: Telegram 机器人联动设置 (Telegram Bot Integration)          -->
-    <!-- ================================================================ -->
-    {session.role !== 'driver' && (
-      <section id="panel-telegram" class="hidden space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+  </main>
 
-          <!-- Left: Configuration Form (7 cols) -->
-          <div class="lg:col-span-7 bg-[#10201a] border border-sky-500/30 rounded-2xl p-6 space-y-5">
+  <!-- ================================================================ -->
+  <!-- MODAL: Telegram 实时通知设置 (Telegram Alert Settings)             -->
+  <!-- ================================================================ -->
+  {session.role !== 'driver' && (
+    <div
+      id="tg-modal"
+      class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div class="bg-[#10201a] border border-sky-500/30 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xl">✈️</span>
             <div>
-              <span
-                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 text-xs font-bold mb-2"
+              <h3
+                class="text-base font-extrabold text-white"
                 data-i18n
-                data-zh="✈️ Telegram Bot 智能双向联动"
-                data-en="✈️ Telegram Bot Two-Way Integration"
+                data-zh="Telegram 实时推送通知设置"
+                data-en="Telegram Real-Time Alert Settings"
               >
-                ✈️ Telegram Bot 智能双向联动
-              </span>
-              <h2
-                class="text-xl font-extrabold text-white"
-                data-i18n
-                data-zh="Telegram 机器人绑定与通知中心"
-                data-en="Telegram Bot Setup & Notification Center"
-              >
-                Telegram 机器人绑定与通知中心
-              </h2>
-              <p
-                class="text-xs text-slate-400 mt-1"
-                data-i18n
-                data-zh="绑定后，每当有新预约订单、客户签署搬家规则、司机更新状态，系统都会第一时间推送到您的 Telegram，并附带快捷派单与改状态按钮！"
-                data-en="Receive instant Telegram alerts for new bookings, signed rules, and status updates — complete with 1-click inline buttons to confirm and dispatch!"
-              >
-                绑定后，每当有新预约订单、客户签署搬家规则、司机更新状态，系统都会第一时间推送到您的 Telegram，并附带快捷派单与改状态按钮！
+                Telegram 实时推送通知设置
+              </h3>
+              <p class="text-[11px] text-emerald-400 flex items-center gap-1 mt-0.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
+                <span data-i18n data-zh="机器人已在后台运行 (@NexusMoving_bot)" data-en="Bot Running in Background (@NexusMoving_bot)">
+                  机器人已在后台运行 (@NexusMoving_bot)
+                </span>
               </p>
             </div>
-
-            <form id="telegram-form" class="space-y-4">
-              <div>
-                <label
-                  class="block text-xs font-bold text-slate-200 mb-1.5"
-                  data-i18n
-                  data-zh="1️⃣ Telegram 机器人 Token (从 @BotFather 获取)"
-                  data-en="1️⃣ Telegram Bot Token (from @BotFather)"
-                >
-                  1️⃣ Telegram 机器人 Token (从 @BotFather 获取)
-                </label>
-                <input
-                  type="text"
-                  id="tg-bot-token"
-                  value={tgConfig.botToken || ''}
-                  placeholder="例如：7123456789:AAHxyz1234567890abcdef..."
-                  class="w-full bg-[#091310] border border-white/15 focus:border-sky-400 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none font-mono"
-                />
-              </div>
-
-              <div>
-                <div class="flex items-center justify-between mb-1.5">
-                  <label
-                    class="block text-xs font-bold text-slate-200"
-                    data-i18n
-                    data-zh="2️⃣ 接收通知的 Chat ID (个人或车队调度群 ID)"
-                    data-en="2️⃣ Target Chat ID (Personal or Dispatch Group ID)"
-                  >
-                    2️⃣ 接收通知的 Chat ID (个人或车队调度群 ID)
-                  </label>
-                  <button
-                    type="button"
-                    id="tg-detect-btn"
-                    class="text-xs font-bold text-sky-300 hover:text-sky-200 bg-sky-500/15 border border-sky-500/30 px-2.5 py-1 rounded-lg cursor-pointer"
-                    data-i18n
-                    data-zh="⚡ 自动检测我的 Chat ID"
-                    data-en="⚡ Auto-Detect My Chat ID"
-                  >
-                    ⚡ 自动检测我的 Chat ID
-                  </button>
-                </div>
-                <input
-                  type="text"
-                  id="tg-chat-id"
-                  value={tgConfig.chatId || ''}
-                  placeholder="例如：123456789 或群组 -100123456789"
-                  class="w-full bg-[#091310] border border-white/15 focus:border-sky-400 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none font-mono"
-                />
-                <p
-                  class="text-[11px] text-slate-400 mt-1"
-                  data-i18n
-                  data-zh="💡 不知道 Chat ID？只需先在 Telegram 给您的新机器人发一条消息（点 Start），然后点击右上角「⚡ 自动检测我的 Chat ID」即可自动填入！"
-                  data-en="💡 Don't know your Chat ID? Just open your bot in Telegram, tap 'Start', then click '⚡ Auto-Detect My Chat ID' above!"
-                >
-                  💡 不知道 Chat ID？只需先在 Telegram 给您的新机器人发一条消息（点 Start），然后点击右上角「⚡ 自动检测我的 Chat ID」即可自动填入！
-                </p>
-              </div>
-
-              <!-- Notification Switches -->
-              <div class="bg-[#091310] border border-white/10 rounded-xl p-4 space-y-2.5">
-                <p
-                  class="text-xs font-bold text-slate-300 mb-2"
-                  data-i18n
-                  data-zh="🔔 自动推送通知开关"
-                  data-en="🔔 Automatic Alert Triggers"
-                >
-                  🔔 自动推送通知开关
-                </p>
-
-                <label class="flex items-center gap-2.5 text-xs sm:text-sm text-slate-200 cursor-pointer">
-                  <input type="checkbox" id="tg-enabled" checked={tgConfig.enabled} class="accent-orange-500 w-4 h-4" />
-                  <strong data-i18n data-zh="启用 Telegram 实时通知总开关" data-en="Enable Telegram Real-Time Notifications">
-                    启用 Telegram 实时通知总开关
-                  </strong>
-                </label>
-
-                <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer">
-                  <input type="checkbox" id="tg-notify-booking" checked={tgConfig.notifyNewBooking} class="accent-emerald-500 w-4 h-4" />
-                  <span data-i18n data-zh="🆕 新预约订单提交时立即推送" data-en="🆕 Notify on New Booking Submitted">
-                    🆕 新预约订单提交时立即推送
-                  </span>
-                </label>
-
-                <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer">
-                  <input type="checkbox" id="tg-notify-terms" checked={tgConfig.notifyTermsAgreed} class="accent-emerald-500 w-4 h-4" />
-                  <span data-i18n data-zh="✍️ 客户在线签署同意《搬家规则》时推送" data-en="✍️ Notify when Customer Signs Moving Rules">
-                    ✍️ 客户在线签署同意《搬家规则》时推送
-                  </span>
-                </label>
-
-                <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer">
-                  <input type="checkbox" id="tg-notify-status" checked={tgConfig.notifyStatusChange} class="accent-emerald-500 w-4 h-4" />
-                  <span data-i18n data-zh="🔄 订单状态更新 / 司机上报定位状态时推送" data-en="🔄 Notify on Stage / Driver Status Changes">
-                    🔄 订单状态更新 / 司机上报定位状态时推送
-                  </span>
-                </label>
-
-                <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer">
-                  <input type="checkbox" id="tg-notify-partner" checked={tgConfig.notifyPartner} class="accent-emerald-500 w-4 h-4" />
-                  <span data-i18n data-zh="🤝 收到商业合作咨询时推送" data-en="🤝 Notify on Partner Inquiries">
-                    🤝 收到商业合作咨询时推送
-                  </span>
-                </label>
-              </div>
-
-              <!-- Status Output Box -->
-              <div id="tg-result-box" class="hidden rounded-xl p-3.5 text-xs font-medium border"></div>
-
-              <!-- Action Buttons -->
-              <div class="flex flex-wrap items-center gap-2.5 pt-2">
-                <button
-                  type="submit"
-                  class="py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm cursor-pointer shadow"
-                  data-i18n
-                  data-zh="💾 保存机器人配置"
-                  data-en="💾 Save Bot Settings"
-                >
-                  💾 保存机器人配置
-                </button>
-
-                <button
-                  type="button"
-                  id="tg-test-btn"
-                  class="py-3 px-5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-bold text-xs sm:text-sm cursor-pointer shadow"
-                  data-i18n
-                  data-zh="📨 发送测试通知到手机"
-                  data-en="📨 Send Test Alert to Phone"
-                >
-                  📨 发送测试通知到手机
-                </button>
-
-                <button
-                  type="button"
-                  id="tg-webhook-btn"
-                  class="py-3 px-4 rounded-xl bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/40 text-orange-300 font-bold text-xs sm:text-sm cursor-pointer"
-                  data-i18n
-                  data-zh="🔗 激活 Telegram 按钮双向控制"
-                  data-en="🔗 Activate 2-Way Telegram Buttons"
-                >
-                  🔗 激活 Telegram 按钮双向控制
-                </button>
-              </div>
-            </form>
           </div>
-
-          <!-- Right: Step-by-Step Guide (5 cols) -->
-          <div class="lg:col-span-5 bg-[#10201a] border border-white/10 rounded-2xl p-6 space-y-4">
-            <h3
-              class="text-base font-extrabold text-white"
-              data-i18n
-              data-zh="📖 3分钟创建与绑定 Telegram 机器人指南"
-              data-en="📖 3-Minute Telegram Bot Setup Guide"
-            >
-              📖 3分钟创建与绑定 Telegram 机器人指南
-            </h3>
-
-            <ol class="space-y-3.5 text-xs text-slate-300 leading-relaxed">
-              <li class="bg-[#091310] border border-white/10 rounded-xl p-3.5">
-                <strong
-                  class="text-orange-400 block mb-1"
-                  data-i18n
-                  data-zh="第 1 步：在 Telegram 创建机器人"
-                  data-en="Step 1: Create Your Bot via @BotFather"
-                >
-                  第 1 步：在 Telegram 创建机器人
-                </strong>
-                <span
-                  data-i18n
-                  data-zh="打开 Telegram 搜索 @BotFather，发送 /newbot，按提示输入机器人名称和以 bot 结尾的用户名，然后复制获得的 HTTP API Token 粘贴到左侧第 1 栏。"
-                  data-en="Open @BotFather in Telegram, send /newbot, choose a display name and a username ending in 'bot', then paste the HTTP API Token into Field 1."
-                >
-                  打开 Telegram 搜索 @BotFather，发送 /newbot，按提示输入机器人名称和以 bot 结尾的用户名，然后复制获得的 HTTP API Token 粘贴到左侧第 1 栏。
-                </span>
-              </li>
-
-              <li class="bg-[#091310] border border-white/10 rounded-xl p-3.5">
-                <strong
-                  class="text-orange-400 block mb-1"
-                  data-i18n
-                  data-zh="第 2 步：一键自动获取 Chat ID"
-                  data-en="Step 2: Auto-Detect Your Chat ID"
-                >
-                  第 2 步：一键自动获取 Chat ID
-                </strong>
-                <span
-                  data-i18n
-                  data-zh="在 Telegram 点击进入您刚创建的机器人，点击底部的【Start / 开始】按钮（或把机器人拉进调度群发一条消息）。然后点击左侧【⚡ 自动检测我的 Chat ID】即可自动填入！"
-                  data-en="Open your new bot in Telegram and tap 'Start' (or add it to your dispatch group and send a message). Then click '⚡ Auto-Detect My Chat ID'!"
-                >
-                  在 Telegram 点击进入您刚创建的机器人，点击底部的【Start / 开始】按钮（或把机器人拉进调度群发一条消息）。然后点击左侧【⚡ 自动检测我的 Chat ID】即可自动填入！
-                </span>
-              </li>
-
-              <li class="bg-[#091310] border border-white/10 rounded-xl p-3.5">
-                <strong
-                  class="text-orange-400 block mb-1"
-                  data-i18n
-                  data-zh="第 3 步：测试通知 & 激活快捷按钮"
-                  data-en="Step 3: Send Test & Enable Interactive Buttons"
-                >
-                  第 3 步：测试通知 & 激活快捷按钮
-                </strong>
-                <span
-                  data-i18n
-                  data-zh="点击【📨 发送测试通知到手机】验证连接，再点击【🔗 激活 Telegram 按钮双向控制】，以后您在手机 Telegram 收到订单卡片时，可直接点击按钮改状态或指派车队！"
-                  data-en="Click '📨 Send Test Alert to Phone', then click '🔗 Activate 2-Way Telegram Buttons' so you can confirm orders and assign crews directly from Telegram!"
-                >
-                  点击【📨 发送测试通知到手机】验证连接，再点击【🔗 激活 Telegram 按钮双向控制】，以后您在手机 Telegram 收到订单卡片时，可直接点击按钮改状态或指派车队！
-                </span>
-              </li>
-            </ol>
-          </div>
-
+          <button
+            type="button"
+            id="close-tg-modal"
+            class="text-slate-400 hover:text-white text-xl font-bold cursor-pointer px-2 py-1"
+          >
+            ✕
+          </button>
         </div>
-      </section>
-    )}
 
-  </main>
+        <form id="telegram-form" class="space-y-4">
+          <!-- Hidden inputs preserving token & chat in background -->
+          <input type="hidden" id="tg-bot-token" value={tgConfig.botToken || ''} />
+          <input type="hidden" id="tg-chat-id" value={tgConfig.chatId || ''} />
+
+          <!-- Notification Switches (The only controls needed!) -->
+          <div class="bg-[#091310] border border-white/10 rounded-xl p-4 space-y-3">
+            <p
+              class="text-xs font-bold text-slate-200 mb-1 flex items-center justify-between"
+              data-i18n
+              data-zh="🔔 自动推送通知开关 (勾选即推送到群组与手机)"
+              data-en="🔔 Automatic Alert Triggers"
+            >
+              <span>🔔 自动推送通知开关</span>
+              <span class="text-[10px] text-slate-400 font-normal">调度群与个人均生效</span>
+            </p>
+
+            <label class="flex items-center gap-3 text-xs sm:text-sm text-white cursor-pointer bg-white/5 p-2.5 rounded-lg border border-white/5 hover:border-white/10 transition-colors">
+              <input type="checkbox" id="tg-enabled" checked={tgConfig.enabled} class="accent-orange-500 w-4 h-4 cursor-pointer" />
+              <div>
+                <strong data-i18n data-zh="启用 Telegram 实时通知总开关" data-en="Enable Telegram Real-Time Notifications">
+                  启用 Telegram 实时通知总开关
+                </strong>
+                <p class="text-[11px] text-slate-400" data-i18n data-zh="关闭后将暂停一切自动推送" data-en="Pauses all automatic push alerts">
+                  关闭后将暂停一切自动推送
+                </p>
+              </div>
+            </label>
+
+            <label class="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer pl-1 hover:text-white transition-colors">
+              <input type="checkbox" id="tg-notify-booking" checked={tgConfig.notifyNewBooking} class="accent-emerald-500 w-4 h-4 cursor-pointer" />
+              <span data-i18n data-zh="🆕 新预约订单提交时立即推送" data-en="🆕 Notify on New Booking Submitted">
+                🆕 新预约订单提交时立即推送
+              </span>
+            </label>
+
+            <label class="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer pl-1 hover:text-white transition-colors">
+              <input type="checkbox" id="tg-notify-terms" checked={tgConfig.notifyTermsAgreed} class="accent-emerald-500 w-4 h-4 cursor-pointer" />
+              <span data-i18n data-zh="✍️ 客户在线签署同意《搬家规则》时推送" data-en="✍️ Notify when Customer Signs Moving Rules">
+                ✍️ 客户在线签署同意《搬家规则》时推送
+              </span>
+            </label>
+
+            <label class="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer pl-1 hover:text-white transition-colors">
+              <input type="checkbox" id="tg-notify-status" checked={tgConfig.notifyStatusChange} class="accent-emerald-500 w-4 h-4 cursor-pointer" />
+              <span data-i18n data-zh="🔄 订单状态更新 / 司机上报定位状态时推送" data-en="🔄 Notify on Stage / Driver Status Changes">
+                🔄 订单状态更新 / 司机上报定位状态时推送
+              </span>
+            </label>
+
+            <label class="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer pl-1 hover:text-white transition-colors">
+              <input type="checkbox" id="tg-notify-partner" checked={tgConfig.notifyPartner} class="accent-emerald-500 w-4 h-4 cursor-pointer" />
+              <span data-i18n data-zh="🤝 收到商业合作咨询时推送" data-en="🤝 Notify on Partner Inquiries">
+                🤝 收到商业合作咨询时推送
+              </span>
+            </label>
+          </div>
+
+          <!-- Status Output Box -->
+          <div id="tg-result-box" class="hidden rounded-xl p-3 text-xs font-medium border"></div>
+
+          <!-- Action Buttons -->
+          <div class="flex items-center justify-between pt-1">
+            <button
+              type="submit"
+              class="py-2.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm cursor-pointer shadow transition-all"
+              data-i18n
+              data-zh="💾 保存通知设置"
+              data-en="💾 Save Alert Preferences"
+            >
+              💾 保存通知设置
+            </button>
+
+            <a
+              href="https://t.me/NexusMoving_bot"
+              target="_blank"
+              class="py-2.5 px-4 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 font-bold text-xs cursor-pointer flex items-center gap-1.5 transition-colors"
+            >
+              <span>✈️</span>
+              <span data-i18n data-zh="打开 Telegram 调度" data-en="Open Telegram Bot">
+                打开 Telegram 调度
+              </span>
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  )}
 
   <!-- ================================================================ -->
   <!-- MODAL: 新建电话 / 微信预约工单                                      -->
@@ -1559,7 +1408,6 @@ const tgConnected = Boolean(tgConfig.enabled && tgConfig.botToken && tgConfig.ch
     const panels: Record<string, HTMLElement | null> = {
       orders: document.getElementById('panel-orders'),
       employees: document.getElementById('panel-employees'),
-      telegram: document.getElementById('panel-telegram'),
     };
 
     function switchTab(target: string) {
@@ -1579,8 +1427,16 @@ const tgConnected = Boolean(tgConfig.enabled && tgConfig.botToken && tgConfig.ch
       btn.addEventListener('click', () => switchTab(btn.dataset.tab || 'orders'));
     });
 
+    // Telegram Alert Settings Modal
+    const tgModal = document.getElementById('tg-modal');
     document.getElementById('header-tg-btn')?.addEventListener('click', () => {
-      if (panels.telegram) switchTab('telegram');
+      tgModal?.classList.remove('hidden');
+    });
+    document.getElementById('close-tg-modal')?.addEventListener('click', () => {
+      tgModal?.classList.add('hidden');
+    });
+    tgModal?.addEventListener('click', (e) => {
+      if (e.target === tgModal) tgModal.classList.add('hidden');
     });
 
     document.getElementById('refresh-btn')?.addEventListener('click', () => {
@@ -1955,85 +1811,6 @@ const tgConnected = Boolean(tgConfig.enabled && tgConfig.botToken && tgConfig.ch
         showToast('✅ Telegram 机器人设置已保存！', '✅ Telegram Bot settings saved!');
       } else {
         showTgResult(data.error || 'Save failed', true);
-      }
-    });
-
-    document.getElementById('tg-detect-btn')?.addEventListener('click', async () => {
-      const token = tgBotToken?.value.trim();
-      if (!token) {
-        showTgResult(
-          lang === 'en'
-            ? 'Please paste your Bot Token from @BotFather in Field 1 first!'
-            : '请先在第 1 栏粘贴从 @BotFather 获取的 Bot Token！',
-          true
-        );
-        return;
-      }
-      showTgResult(
-        lang === 'en'
-          ? '🔍 Connecting to Telegram to detect your latest message & Chat ID…'
-          : '🔍 正在连接 Telegram 检测您的最新消息与 Chat ID…'
-      );
-      const res = await fetch('/api/admin/telegram', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'detect_chat', botToken: token }),
-      });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        if (tgChatId && data.chatId) tgChatId.value = data.chatId;
-        showTgResult(data.message);
-        showToast(data.message, `✅ Detected Chat ID: ${data.chatId}`);
-      } else {
-        showTgResult(data.error || 'Could not detect Chat ID', true);
-      }
-    });
-
-    document.getElementById('tg-test-btn')?.addEventListener('click', async () => {
-      showTgResult(
-        lang === 'en'
-          ? '📨 Sending test notification card to your Telegram…'
-          : '📨 正在向您的 Telegram 发送测试通知卡片…'
-      );
-      const res = await fetch('/api/admin/telegram', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'test',
-          botToken: tgBotToken?.value.trim(),
-          chatId: tgChatId?.value.trim(),
-        }),
-      });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        showTgResult(data.message);
-        showToast(data.message, '🎉 Test notification sent to Telegram!');
-      } else {
-        showTgResult(data.error || 'Test message failed', true);
-      }
-    });
-
-    document.getElementById('tg-webhook-btn')?.addEventListener('click', async () => {
-      showTgResult(
-        lang === 'en'
-          ? '🔗 Binding interactive 2-way Telegram Webhook…'
-          : '🔗 正在绑定 Telegram 双向交互 Webhook…'
-      );
-      const res = await fetch('/api/admin/telegram', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'bind_webhook',
-          botToken: tgBotToken?.value.trim(),
-          chatId: tgChatId?.value.trim(),
-        }),
-      });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        showTgResult(data.message);
-        showToast('✅ Telegram 双向交互按钮已激活！', '✅ 2-Way Telegram Interactive Webhook activated!');
-      } else {
-        showTgResult(data.error || 'Webhook binding failed', true);
       }
     });
 

@@ -1,14 +1,22 @@
 /**
  * POST /api/telegram/webhook
  * --------------------------
- * Receives interactive commands and inline button clicks directly from Telegram!
- * Supported commands:
- *   /start, /help  → Shows welcome & current Chat ID
- *   /id            → Shows current Chat ID (and auto-saves if Chat ID was unset)
- *   /jobs          → Lists the latest 5 bookings with interactive buttons
- * Supported inline button callbacks:
- *   st:{jobId}:{stageIdx} → Updates job stage (0..6) in real-time
- *   tm:{jobId}:{teamId}   → Assigns job to team 001 / 002 / 003 in real-time
+ * Complete Telegram Bot Control Center for Nexus Moving & Home Services
+ * Controls the website, dispatches drivers, and queries operations directly from Telegram!
+ *
+ * Supported Commands:
+ *   /menu, /control       → Interactive Control Center & quick actions
+ *   /jobs, /orders        → Lists latest active orders with 1-tap dispatch & stage buttons
+ *   /find <keyword>       → Searches orders by customer name, phone, address, or order ID
+ *   /stats, /today        → Shows operational summary, order stage counts & revenue ($CAD)
+ *   /teams, /fleet        → Lists fleet teams (001 Zhang, 002 Li, 003 Wang)
+ *   /admin, /link         → Quick links to Smart Admin, Boss Workbench, and Payments
+ *   /help, /start, /id    → Help guide & current Chat ID
+ *
+ * Supported Inline Button Callbacks:
+ *   st:{jobId}:{stageIdx} or stage:{jobId}:{stageIdx} → Updates order status stage (0..6)
+ *   tm:{jobId}:{teamId}   or assign:{jobId}:{teamId}  → Assigns team 001 / 002 / 003
+ *   act:jobs, act:stats, act:teams, act:menu          → Interactive menu actions
  */
 
 export const prerender = false;
@@ -21,6 +29,8 @@ import {
   assignDriver,
   STAGE_DEFINITIONS,
   DRIVERS,
+  getTrackingStageIndex,
+  type JobRecord,
 } from '@/lib/jobs';
 import {
   getTelegramConfig,
@@ -30,6 +40,80 @@ import {
   buildJobTelegramKeyboard,
 } from '@/lib/admin';
 import { getEnv } from '@/lib/cf-env';
+
+function buildMenuKeyboard(origin: string) {
+  return {
+    inline_keyboard: [
+      [
+        { text: '📋 查询最新订单', callback_data: 'act:jobs' },
+        { text: '📊 运营数据统计', callback_data: 'act:stats' },
+      ],
+      [
+        { text: '🚚 查看车队与司机', callback_data: 'act:teams' },
+        { text: '🔍 搜索订单指南', callback_data: 'act:search_hint' },
+      ],
+      [
+        { text: '🖥 智能调度后台', url: `${origin}/admin/dispatch` },
+        { text: '👔 老板业务工作台', url: `${origin}/admin/workbench` },
+      ],
+      [
+        { text: '💳 预付款与查账', url: `${origin}/payment` },
+        { text: '🌐 访问官方网站', url: `${origin}/` },
+      ],
+    ],
+  };
+}
+
+function buildStatsText(jobs: JobRecord[]) {
+  const total = jobs.length;
+  const pending = jobs.filter((j) => getTrackingStageIndex(j) < 2).length;
+  const confirmed = jobs.filter((j) => {
+    const s = getTrackingStageIndex(j);
+    return s === 2 || s === 3;
+  }).length;
+  const inProgress = jobs.filter((j) => {
+    const s = getTrackingStageIndex(j);
+    return s === 4 || s === 5;
+  }).length;
+  const completed = jobs.filter((j) => getTrackingStageIndex(j) >= 6).length;
+  const totalRev = jobs.reduce((sum, j) => sum + (typeof j.estimate === 'number' ? j.estimate : 0), 0);
+
+  return [
+    `<b>📊 NEXUS 运营数据与业务概况</b>`,
+    `━━━━━━━━━━━━━━━━━━━━`,
+    `📦 <b>总记录订单</b>：${total} 笔`,
+    `⏳ <b>待确认 / 新咨询</b>：${pending} 笔`,
+    `📅 <b>已确认 / 已排期</b>：${confirmed} 笔`,
+    `🚚 <b>运输中 / 进行中</b>：${inProgress} 笔`,
+    `✅ <b>已顺利完成</b>：${completed} 笔`,
+    `💰 <b>预估业务总额</b>：<b>$${totalRev.toLocaleString()} CAD</b>`,
+    `━━━━━━━━━━━━━━━━━━━━`,
+    `💡 <i>发送 <code>/jobs</code> 可直接在群内指派团队或推进订单！</i>`,
+  ].join('\n');
+}
+
+function buildTeamsText(origin: string) {
+  return [
+    `<b>🚚 NEXUS 服务车队与司机配置</b>`,
+    `━━━━━━━━━━━━━━━━━━━━`,
+    `<b>1️⃣ 张师傅团队 · 001 (Master Zhang)</b>`,
+    `• 车型：厢式货车 (Box Truck)`,
+    `• 覆盖：GTA 西区 / Markham / Richmond Hill`,
+    `• 专长：整屋搬家、立式钢琴与贵重实木家具`,
+    `• 专属页：<a href="${origin}/team/001">点击查看档案与评价</a>`,
+    ``,
+    `<b>2️⃣ 李师傅团队 · 002 (Master Li)</b>`,
+    `• 车型：大型皮卡 + 封闭式拖斗 (Pickup & Trailer)`,
+    `• 覆盖：GTA 东区 / Scarborough / Pickering`,
+    `• 专长：房屋清理、杂物清运、庭院打理与冬季铲雪`,
+    `• 专属页：<a href="${origin}/team/002">点击查看档案与评价</a>`,
+    ``,
+    `<b>3️⃣ 王师傅团队 · 003 (Master Wang)</b>`,
+    `• 车型：货运高顶面包车 (High-Roof Cargo Van)`,
+    `• 覆盖：GTA 中区 / North York / Downtown`,
+    `• 专长：单件大件快运、学生公寓搬运、商场提货`,
+  ].join('\n');
+}
 
 export async function POST({ request, url, locals }: APIContext) {
   const env = getEnv(locals);
@@ -58,16 +142,16 @@ export async function POST({ request, url, locals }: APIContext) {
     const messageId = cb.message?.message_id;
 
     try {
-      if (data.startsWith('st:')) {
-        const [, jobId, stageStr] = data.split(':');
-        const stageIdx = Number(stageStr);
+      if (data.startsWith('st:') || data.startsWith('stage:')) {
+        const parts = data.split(':');
+        const jobId = parts[1];
+        const stageIdx = Number(parts[2]);
         const job = await getJobByTrackToken(kv, jobId);
 
         if (job && !Number.isNaN(stageIdx)) {
           const updated = await updateJobAdmin(kv, job, { stageIndex: stageIdx });
           const stageDef = STAGE_DEFINITIONS[stageIdx] || STAGE_DEFINITIONS[0];
 
-          // Answer toast in Telegram
           await fetch(`https://api.telegram.org/bot${cfg.botToken}/answerCallbackQuery`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -77,7 +161,6 @@ export async function POST({ request, url, locals }: APIContext) {
             }),
           });
 
-          // Update the Telegram card in-place
           if (chatId && messageId) {
             const newText = formatJobTelegramMessage(
               updated,
@@ -98,8 +181,10 @@ export async function POST({ request, url, locals }: APIContext) {
             });
           }
         }
-      } else if (data.startsWith('tm:')) {
-        const [, jobId, teamId] = data.split(':');
+      } else if (data.startsWith('tm:') || data.startsWith('assign:')) {
+        const parts = data.split(':');
+        const jobId = parts[1];
+        const teamId = parts[2];
         const job = await getJobByTrackToken(kv, jobId);
         const driverPreset = DRIVERS.find((d) => d.id === teamId);
 
@@ -135,6 +220,56 @@ export async function POST({ request, url, locals }: APIContext) {
             });
           }
         }
+      } else if (data === 'act:jobs') {
+        await fetch(`https://api.telegram.org/bot${cfg.botToken}/answerCallbackQuery`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ callback_query_id: cb.id, text: '📋 正在获取最新订单列表…' }),
+        });
+        const jobs = await listJobs(kv);
+        const recent = jobs.slice(0, 3);
+        if (recent.length === 0) {
+          await sendTelegramMessage(cfg.botToken, chatId, '📭 目前暂无预约订单。');
+        } else {
+          for (const j of recent) {
+            const card = formatJobTelegramMessage(j, `📋 订单查询 · #${j.jobId}`, origin);
+            await sendTelegramMessage(cfg.botToken, chatId, card, buildJobTelegramKeyboard(j, origin));
+          }
+        }
+      } else if (data === 'act:stats') {
+        await fetch(`https://api.telegram.org/bot${cfg.botToken}/answerCallbackQuery`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ callback_query_id: cb.id }),
+        });
+        const jobs = await listJobs(kv);
+        await sendTelegramMessage(cfg.botToken, chatId, buildStatsText(jobs), {
+          inline_keyboard: [[{ text: '📋 查看具体订单', callback_data: 'act:jobs' }]],
+        });
+      } else if (data === 'act:teams') {
+        await fetch(`https://api.telegram.org/bot${cfg.botToken}/answerCallbackQuery`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ callback_query_id: cb.id }),
+        });
+        await sendTelegramMessage(cfg.botToken, chatId, buildTeamsText(origin), {
+          inline_keyboard: [
+            [
+              { text: '⭐ 张师傅 (001) 专页', url: `${origin}/team/001` },
+              { text: '⭐ 李师傅 (002) 专页', url: `${origin}/team/002` },
+            ],
+          ],
+        });
+      } else if (data === 'act:search_hint') {
+        await fetch(`https://api.telegram.org/bot${cfg.botToken}/answerCallbackQuery`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            callback_query_id: cb.id,
+            text: '💡 请在聊天框直接输入 /find 手机号或单号，例如：/find 416',
+            show_alert: true,
+          }),
+        });
       }
     } catch {
       // ignore webhook callback errors
@@ -143,51 +278,138 @@ export async function POST({ request, url, locals }: APIContext) {
     return new Response('OK', { status: 200 });
   }
 
-  // 2. Handle Text Commands (/start, /id, /jobs)
+  // 2. Handle Text Commands (/menu, /jobs, /find, /stats, /teams, /admin, /help, /id)
   const msg = update.message || update.edited_message;
   if (msg && msg.text && msg.chat?.id) {
     const incomingChatId = String(msg.chat.id);
-    const text = String(msg.text).trim();
+    const rawText = String(msg.text).trim();
 
-    // Auto-save chatId if none was saved yet
-    if (!cfg.chatId) {
-      await saveTelegramConfig(kv, { chatId: incomingChatId, enabled: true }, env).catch(() => {});
+    // Strip bot mention if in a group (e.g., /jobs@NexusMoving_bot -> /jobs)
+    const text = rawText.replace(/@NexusMoving_bot/i, '').trim();
+
+    // Ensure incoming chat ID is registered in config if not already present
+    if (!cfg.chatId || !cfg.chatId.includes(incomingChatId)) {
+      const mergedChatIds = cfg.chatId ? `${cfg.chatId}, ${incomingChatId}` : incomingChatId;
+      await saveTelegramConfig(kv, { chatId: mergedChatIds, enabled: true }, env).catch(() => {});
     }
 
-    if (text.startsWith('/start') || text.startsWith('/help') || text.startsWith('/id')) {
+    if (text.startsWith('/menu') || text.startsWith('/control') || text.startsWith('/start')) {
       const reply = [
-        `<b>🤖 NEXUS · 张师傅智能调度机器人</b>`,
+        `<b>🎛 NEXUS · 搬家与家居服务平台调度中控</b>`,
         `━━━━━━━━━━━━━━━━━━━━`,
-        `✅ 您的当前对话 Chat ID 为：<code>${incomingChatId}</code>`,
-        `（已在后台自动关联，可直接接收新订单通知）`,
+        `👥 <b>当前会话</b>：<code>${incomingChatId}</code>`,
+        `🌐 <b>在线站点</b>：<a href="${origin}">nexusmoving.ca</a>`,
         ``,
-        `<b>📌 常用指令：</b>`,
-        `• 发送 <code>/jobs</code> — 查看最近 5 笔预约订单并直接派单/改状态`,
-        `• 发送 <code>/id</code> — 查看当前聊天或群组的 Chat ID`,
-        `• <a href="${origin}/admin/dispatch">点击进入中文智能管理后台</a>`,
+        `⚡ 您可以在此直接调取订单、派单给司机、推进状态或查询运营数据：`,
+      ].join('\n');
+
+      await sendTelegramMessage(cfg.botToken, incomingChatId, reply, buildMenuKeyboard(origin));
+    } else if (text.startsWith('/jobs') || text.startsWith('/orders')) {
+      const jobs = await listJobs(kv);
+      if (jobs.length === 0) {
+        await sendTelegramMessage(
+          cfg.botToken,
+          incomingChatId,
+          '📭 目前暂无预约订单。\n\n当有客户在网站下单时，系统会自动实时推送订单卡片到这里！'
+        );
+      } else {
+        const recent = jobs.slice(0, 5);
+        await sendTelegramMessage(
+          cfg.botToken,
+          incomingChatId,
+          `<b>📋 最近 ${recent.length} 笔预约订单（可直接点击下方按钮进行派单与调度）：</b>`
+        );
+        for (const j of recent) {
+          const card = formatJobTelegramMessage(j, `📋 订单 · #${j.jobId}`, origin);
+          await sendTelegramMessage(cfg.botToken, incomingChatId, card, buildJobTelegramKeyboard(j, origin));
+        }
+      }
+    } else if (text.startsWith('/find') || text.startsWith('/search')) {
+      const query = text.replace(/^\/(?:find|search)\s*/i, '').trim().toLowerCase();
+
+      if (!query) {
+        const hint = [
+          `<b>🔍 搜索订单指南</b>`,
+          `━━━━━━━━━━━━━━━━━━━━`,
+          `请在指令后加上关键词进行查询，支持：`,
+          `• <b>按手机号</b>：<code>/find 416</code>`,
+          `• <b>按客户姓名</b>：<code>/find 王</code> 或 <code>/find Alex</code>`,
+          `• <b>按服务地址</b>：<code>/find Markham</code> 或 <code>/find Bay</code>`,
+          `• <b>按订单号</b>：<code>/find ZM-1026</code>`,
+        ].join('\n');
+        await sendTelegramMessage(cfg.botToken, incomingChatId, hint);
+      } else {
+        const jobs = await listJobs(kv);
+        const matches = jobs.filter((j) => {
+          const hay = `${j.jobId} ${j.customerName} ${j.customerPhone} ${j.customerEmail} ${j.serviceAddress} ${j.notes}`.toLowerCase();
+          return hay.includes(query);
+        });
+
+        if (matches.length === 0) {
+          await sendTelegramMessage(
+            cfg.botToken,
+            incomingChatId,
+            `🔍 未找到包含关键词 <code>${query}</code> 的订单记录。`
+          );
+        } else {
+          const topMatches = matches.slice(0, 4);
+          await sendTelegramMessage(
+            cfg.botToken,
+            incomingChatId,
+            `🎯 找到 <b>${matches.length}</b> 笔匹配订单（显示前 ${topMatches.length} 笔）：`
+          );
+          for (const j of topMatches) {
+            const card = formatJobTelegramMessage(j, `🔍 搜索结果 · #${j.jobId}`, origin);
+            await sendTelegramMessage(cfg.botToken, incomingChatId, card, buildJobTelegramKeyboard(j, origin));
+          }
+        }
+      }
+    } else if (text.startsWith('/stats') || text.startsWith('/today')) {
+      const jobs = await listJobs(kv);
+      await sendTelegramMessage(cfg.botToken, incomingChatId, buildStatsText(jobs), {
+        inline_keyboard: [[{ text: '📋 查看最新订单列表', callback_data: 'act:jobs' }]],
+      });
+    } else if (text.startsWith('/teams') || text.startsWith('/fleet') || text.startsWith('/drivers')) {
+      await sendTelegramMessage(cfg.botToken, incomingChatId, buildTeamsText(origin), {
+        inline_keyboard: [
+          [
+            { text: '⭐ 张师傅 (001) 专页', url: `${origin}/team/001` },
+            { text: '⭐ 李师傅 (002) 专页', url: `${origin}/team/002` },
+          ],
+        ],
+      });
+    } else if (text.startsWith('/admin') || text.startsWith('/link')) {
+      const reply = [
+        `<b>🖥 NEXUS 平台管理控制入口</b>`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `点击下方按钮可直接跳转进入对应后台：`,
       ].join('\n');
 
       await sendTelegramMessage(cfg.botToken, incomingChatId, reply, {
         inline_keyboard: [
-          [{ text: '🖥 打开智能管理后台', url: `${origin}/admin/dispatch` }],
+          [{ text: '🖥 智能调度后台 (Dispatch Center)', url: `${origin}/admin/dispatch` }],
+          [{ text: '👔 老板 ChatGPT 业务工作台', url: `${origin}/admin/workbench` }],
+          [{ text: '💳 预付款与核算中心', url: `${origin}/payment` }],
+          [{ text: '🌐 访问 Nexus Moving 首页', url: `${origin}/` }],
         ],
       });
-    } else if (text.startsWith('/jobs')) {
-      const jobs = await listJobs(kv);
-      if (jobs.length === 0) {
-        await sendTelegramMessage(cfg.botToken, incomingChatId, '📭 目前暂无预约订单。');
-      } else {
-        const recent = jobs.slice(0, 3);
-        for (const j of recent) {
-          const card = formatJobTelegramMessage(j, `📋 订单查询 · ${j.jobId}`, origin);
-          await sendTelegramMessage(
-            cfg.botToken,
-            incomingChatId,
-            card,
-            buildJobTelegramKeyboard(j, origin)
-          );
-        }
-      }
+    } else if (text.startsWith('/help') || text.startsWith('/id')) {
+      const reply = [
+        `<b>🤖 NEXUS 调度机器人指令列表</b>`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `🆔 <b>当前聊天 ID</b>：<code>${incomingChatId}</code>`,
+        ``,
+        `<b>📌 常用控制指令：</b>`,
+        `• <code>/menu</code> — 打开调度中控面板`,
+        `• <code>/jobs</code> — 查看最新订单并派车/改状态`,
+        `• <code>/find 关键词</code> — 搜手机、姓名、地址或单号`,
+        `• <code>/stats</code> — 查看今日业务与营业额数据`,
+        `• <code>/teams</code> — 查看车队信息与司机`,
+        `• <code>/admin</code> — 管理后台快速入口`,
+        `• <code>/id</code> — 查看当前群聊或对话 ID`,
+      ].join('\n');
+
+      await sendTelegramMessage(cfg.botToken, incomingChatId, reply, buildMenuKeyboard(origin));
     }
   }
 

@@ -56,6 +56,7 @@ export default defineConfig({
     plugins: [/** @type {any} */ (tailwindcss())],
     build: {
       cssMinify: 'lightningcss',
+      minify: true,
     },
   },
 });
