@@ -534,7 +534,7 @@ export async function proxyBossAssetOrRequest(request: Request, url: URL): Promi
 
     if (url.pathname.startsWith('/_next/static/')) {
       respHeaders.set('Cache-Control', 'public, max-age=31536000, immutable');
-    } else if (url.pathname === '/site.js') {
+    } else if (url.pathname === '/site.js' || url.pathname === '/cleaning.js') {
       respHeaders.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     } else {
       respHeaders.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');

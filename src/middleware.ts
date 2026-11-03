@@ -18,6 +18,7 @@ import { proxyBossAssetOrRequest } from '@/lib/boss-sync';
 function isBossStaticAssetPath(pathname: string): boolean {
   if (
     pathname === '/site.js' ||
+    pathname === '/cleaning.js' ||
     pathname.startsWith('/_next/') ||
     pathname.startsWith('/bank-logos/') ||
     pathname === '/signin-with-chatgpt' ||
@@ -25,8 +26,8 @@ function isBossStaticAssetPath(pathname: string): boolean {
   ) {
     return true;
   }
-  // /partners/realtor-jack.png, /partners/realtor-amy.png, etc.
-  if (pathname.startsWith('/partners/') && /\.[a-z0-9]+$/i.test(pathname)) {
+  // Any static asset ending with a file extension (.js, .css, .png, .jpg, etc.)
+  if (/\.(js|css|png|jpg|jpeg|webp|svg|gif|ico|woff|woff2|ttf|eot|json|map)$/i.test(pathname)) {
     return true;
   }
   return false;
