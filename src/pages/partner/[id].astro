@@ -4,7 +4,7 @@ import BossLiveSync from '@/components/BossLiveSync.astro';
 import PartnerSubpageView from '@/components/PartnerSubpageView.astro';
 
 const { id } = Astro.params;
-const partnerId = id === 'jack-zhang' ? 'jack-zhang' : 'jack-zhang';
+const partnerId = id || 'jack-zhang';
 ---
 
 <BossLiveSync upstreamPath={`/partner/${partnerId}`}>

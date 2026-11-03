@@ -455,7 +455,8 @@ function buildAstroEnhancementSnippet(origin: string, defaultLang?: 'zh' | 'en')
 export async function fetchBossPageHtml(
   upstreamPath: string,
   requestUrl: URL,
-  defaultLang?: 'zh' | 'en'
+  defaultLang?: 'zh' | 'en',
+  requestHeaders?: Headers | HeadersInit
 ): Promise<string | null> {
   try {
     const targetUrl = new URL(upstreamPath, BOSS_UPSTREAM_ORIGIN);
@@ -466,11 +467,21 @@ export async function fetchBossPageHtml(
       targetUrl.searchParams.set('lang', defaultLang);
     }
 
+    const headers: Record<string, string> = {
+      Accept: 'text/html,application/xhtml+xml',
+      'User-Agent': 'MasterZhang-Astro-LiveSync/1.0',
+    };
+
+    if (requestHeaders) {
+      const incoming = requestHeaders instanceof Headers ? requestHeaders : new Headers(requestHeaders);
+      const cookie = incoming.get('cookie');
+      if (cookie) headers['Cookie'] = cookie;
+      const auth = incoming.get('authorization');
+      if (auth) headers['Authorization'] = auth;
+    }
+
     const res = await fetch(targetUrl.toString(), {
-      headers: {
-        Accept: 'text/html,application/xhtml+xml',
-        'User-Agent': 'MasterZhang-Astro-LiveSync/1.0',
-      },
+      headers,
     });
 
     if (!res.ok) {
@@ -500,8 +511,8 @@ export async function fetchBossPageHtml(
 }
 
 /**
- * Proxies static assets (/_next/*, /site.js, /bank-logos/*, /partners/*)
- * or RSC payloads from the boss's ChatGPT site.
+ * Proxies static assets (/_next/*, /site.js, /cleaning.js, images, fonts)
+ * or RSC payloads and dynamic APIs from the boss's ChatGPT site.
  */
 export async function proxyBossAssetOrRequest(request: Request, url: URL): Promise<Response | null> {
   try {
@@ -515,6 +526,15 @@ export async function proxyBossAssetOrRequest(request: Request, url: URL): Promi
     if (nextRouterState) headers.set('Next-Router-State-Tree', nextRouterState);
     const contentType = request.headers.get('content-type');
     if (contentType) headers.set('Content-Type', contentType);
+    const auth = request.headers.get('authorization');
+    if (auth) headers.set('Authorization', auth);
+    const cookie = request.headers.get('cookie');
+    if (cookie) headers.set('Cookie', cookie);
+
+    // Ensure upstream CSRF check succeeds for form / API POST requests
+    headers.set('Origin', BOSS_UPSTREAM_ORIGIN);
+    headers.set('Referer', `${BOSS_UPSTREAM_ORIGIN}${url.pathname}`);
+    headers.set('User-Agent', request.headers.get('user-agent') || 'MasterZhang-Astro-LiveSync/1.0');
 
     const res = await fetch(upstreamUrl.toString(), {
       method: request.method,
@@ -532,10 +552,24 @@ export async function proxyBossAssetOrRequest(request: Request, url: URL): Promi
       respHeaders.set('Location', location.replaceAll(BOSS_UPSTREAM_ORIGIN, url.origin));
     }
 
+    // Forward Set-Cookie headers, stripping upstream domain so cookie sets for nexusmoving.ca
+    const setCookieHeaders = typeof (res.headers as any).getSetCookie === 'function'
+      ? (res.headers as any).getSetCookie()
+      : res.headers.get('set-cookie') ? [res.headers.get('set-cookie')] : [];
+
+    for (const sc of setCookieHeaders) {
+      if (sc) {
+        const cleanSc = sc.replace(/Domain=[^;]+;?\s*/gi, '');
+        respHeaders.append('Set-Cookie', cleanSc);
+      }
+    }
+
     if (url.pathname.startsWith('/_next/static/')) {
       respHeaders.set('Cache-Control', 'public, max-age=31536000, immutable');
-    } else if (url.pathname === '/site.js' || url.pathname === '/cleaning.js') {
+    } else if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
       respHeaders.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+    } else if (/\.(png|jpg|jpeg|webp|svg|gif|ico|woff|woff2)$/i.test(url.pathname)) {
+      respHeaders.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
     } else {
       respHeaders.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     }

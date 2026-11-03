@@ -21,13 +21,16 @@ function isBossStaticAssetPath(pathname: string): boolean {
     pathname === '/cleaning.js' ||
     pathname.startsWith('/_next/') ||
     pathname.startsWith('/bank-logos/') ||
+    pathname.startsWith('/qr/') ||
+    pathname.startsWith('/services/') ||
+    pathname.startsWith('/partners/') ||
     pathname === '/signin-with-chatgpt' ||
     pathname === '/signout-with-chatgpt'
   ) {
     return true;
   }
-  // Any static asset ending with a file extension (.js, .css, .png, .jpg, etc.)
-  if (/\.(js|css|png|jpg|jpeg|webp|svg|gif|ico|woff|woff2|ttf|eot|json|map)$/i.test(pathname)) {
+  // Any static asset ending with any file extension (.js, .css, .png, .jpg, .webp, .svg, .json, .wasm, etc.)
+  if (/\.[a-z0-9]{1,12}$/i.test(pathname)) {
     return true;
   }
   return false;

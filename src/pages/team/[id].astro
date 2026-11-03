@@ -4,7 +4,7 @@ import BossLiveSync from '@/components/BossLiveSync.astro';
 import TeamSubpageView from '@/components/TeamSubpageView.astro';
 
 const { id } = Astro.params;
-const validId = id === '002' ? '002' : '001';
+const validId = id || '001';
 ---
 
 <BossLiveSync upstreamPath={`/team/${validId}`}>

@@ -15,7 +15,7 @@ interface Props {
 }
 
 const { upstreamPath, defaultLang } = Astro.props;
-const liveHtml = await fetchBossPageHtml(upstreamPath, Astro.url, defaultLang);
+const liveHtml = await fetchBossPageHtml(upstreamPath, Astro.url, defaultLang, Astro.request.headers);
 ---
 
 {liveHtml ? <Fragment set:html={liveHtml} /> : <slot />}
