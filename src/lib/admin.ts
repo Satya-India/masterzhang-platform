@@ -563,5 +563,17 @@ export async function notifyTelegramForJob(
 
   const text = formatJobTelegramMessage(job, customTitle || defaultTitles[eventType], baseUrl);
   const keyboard = buildJobTelegramKeyboard(job, baseUrl);
-  return sendTelegramMessage(cfg.botToken, cfg.chatId, text, keyboard);
+
+  // Supports multiple comma/space separated Chat IDs so you & your boss both receive alerts!
+  const targetChats = cfg.chatId.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
+  if (targetChats.length === 0) {
+    return { ok: false, error: '未配置有效 Chat ID' };
+  }
+
+  let finalRes: { ok: boolean; error?: string } = { ok: true };
+  for (const cid of targetChats) {
+    const res = await sendTelegramMessage(cfg.botToken, cid, text, keyboard);
+    if (!res.ok) finalRes = res;
+  }
+  return finalRes;
 }
