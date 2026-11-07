@@ -278,14 +278,19 @@ export async function POST({ request, url, locals }: APIContext) {
     return new Response('OK', { status: 200 });
   }
 
-  // 2. Handle Text Commands (/menu, /jobs, /find, /stats, /teams, /admin, /help, /id)
+  // 2. Handle Text Commands & Natural Language Messages
   const msg = update.message || update.edited_message;
   if (msg && msg.text && msg.chat?.id) {
     const incomingChatId = String(msg.chat.id);
     const rawText = String(msg.text).trim();
+    const isPrivate = msg.chat?.type === 'private';
+    const isMentioned = rawText.includes('@NexusMoving_bot');
+    const isReplyToBot = msg.reply_to_message?.from?.id === 9239104484;
 
     // Strip bot mention if in a group (e.g., /jobs@NexusMoving_bot -> /jobs)
     const text = rawText.replace(/@NexusMoving_bot/i, '').trim();
+    const lower = text.toLowerCase().trim();
+    const clean = lower.replace(/^\//, '').trim();
 
     // Ensure incoming chat ID is registered in config if not already present
     if (!cfg.chatId || !cfg.chatId.includes(incomingChatId)) {
@@ -293,7 +298,57 @@ export async function POST({ request, url, locals }: APIContext) {
       await saveTelegramConfig(kv, { chatId: mergedChatIds, enabled: true }, env).catch(() => {});
     }
 
-    if (text.startsWith('/menu') || text.startsWith('/control') || text.startsWith('/start')) {
+    const isMenuCmd =
+      clean === 'menu' ||
+      clean === 'start' ||
+      clean === 'control' ||
+      clean === 'main' ||
+      lower.includes('菜单') ||
+      lower.includes('中控');
+
+    const isJobsCmd =
+      clean === 'jobs' ||
+      clean === 'orders' ||
+      clean.startsWith('jobs ') ||
+      clean.startsWith('orders ') ||
+      lower.includes('查单') ||
+      lower.includes('订单') ||
+      lower.includes('派单');
+
+    const isFindCmd =
+      clean.startsWith('find') ||
+      clean.startsWith('search') ||
+      lower.startsWith('搜索') ||
+      lower.startsWith('搜 ');
+
+    const isStatsCmd =
+      clean === 'stats' ||
+      clean === 'today' ||
+      lower.includes('统计') ||
+      lower.includes('营业额') ||
+      lower.includes('业绩');
+
+    const isTeamsCmd =
+      clean === 'teams' ||
+      clean === 'fleet' ||
+      clean === 'drivers' ||
+      lower.includes('车队') ||
+      lower.includes('司机');
+
+    const isAdminCmd =
+      clean === 'admin' ||
+      clean === 'link' ||
+      clean === 'workbench' ||
+      lower.includes('后台') ||
+      lower.includes('工作台');
+
+    const isHelpCmd =
+      clean === 'help' ||
+      clean === 'id' ||
+      lower.includes('帮助') ||
+      lower.includes('指南');
+
+    if (isMenuCmd) {
       const reply = [
         `<b>🎛 NEXUS · 搬家与家居服务平台调度中控</b>`,
         `━━━━━━━━━━━━━━━━━━━━`,
@@ -304,7 +359,7 @@ export async function POST({ request, url, locals }: APIContext) {
       ].join('\n');
 
       await sendTelegramMessage(cfg.botToken, incomingChatId, reply, buildMenuKeyboard(origin));
-    } else if (text.startsWith('/jobs') || text.startsWith('/orders')) {
+    } else if (isJobsCmd) {
       const jobs = await listJobs(kv);
       if (jobs.length === 0) {
         await sendTelegramMessage(
@@ -324,8 +379,8 @@ export async function POST({ request, url, locals }: APIContext) {
           await sendTelegramMessage(cfg.botToken, incomingChatId, card, buildJobTelegramKeyboard(j, origin));
         }
       }
-    } else if (text.startsWith('/find') || text.startsWith('/search')) {
-      const query = text.replace(/^\/(?:find|search)\s*/i, '').trim().toLowerCase();
+    } else if (isFindCmd) {
+      const query = text.replace(/^(?:\/)?(?:find|search|搜索|搜)\s*/i, '').trim().toLowerCase();
 
       if (!query) {
         const hint = [
@@ -364,12 +419,12 @@ export async function POST({ request, url, locals }: APIContext) {
           }
         }
       }
-    } else if (text.startsWith('/stats') || text.startsWith('/today')) {
+    } else if (isStatsCmd) {
       const jobs = await listJobs(kv);
       await sendTelegramMessage(cfg.botToken, incomingChatId, buildStatsText(jobs), {
         inline_keyboard: [[{ text: '📋 查看最新订单列表', callback_data: 'act:jobs' }]],
       });
-    } else if (text.startsWith('/teams') || text.startsWith('/fleet') || text.startsWith('/drivers')) {
+    } else if (isTeamsCmd) {
       await sendTelegramMessage(cfg.botToken, incomingChatId, buildTeamsText(origin), {
         inline_keyboard: [
           [
@@ -378,7 +433,7 @@ export async function POST({ request, url, locals }: APIContext) {
           ],
         ],
       });
-    } else if (text.startsWith('/admin') || text.startsWith('/link')) {
+    } else if (isAdminCmd) {
       const reply = [
         `<b>🖥 NEXUS 平台管理控制入口</b>`,
         `━━━━━━━━━━━━━━━━━━━━`,
@@ -393,20 +448,33 @@ export async function POST({ request, url, locals }: APIContext) {
           [{ text: '🌐 访问 Nexus Moving 首页', url: `${origin}/` }],
         ],
       });
-    } else if (text.startsWith('/help') || text.startsWith('/id')) {
+    } else if (isHelpCmd) {
       const reply = [
         `<b>🤖 NEXUS 调度机器人指令列表</b>`,
         `━━━━━━━━━━━━━━━━━━━━`,
         `🆔 <b>当前聊天 ID</b>：<code>${incomingChatId}</code>`,
         ``,
         `<b>📌 常用控制指令：</b>`,
-        `• <code>/menu</code> — 打开调度中控面板`,
-        `• <code>/jobs</code> — 查看最新订单并派车/改状态`,
+        `• <code>/menu</code> 或 <b>菜单</b> — 打开调度中控面板`,
+        `• <code>/jobs</code> 或 <b>查单</b> — 查看最新订单并派车/改状态`,
         `• <code>/find 关键词</code> — 搜手机、姓名、地址或单号`,
-        `• <code>/stats</code> — 查看今日业务与营业额数据`,
-        `• <code>/teams</code> — 查看车队信息与司机`,
-        `• <code>/admin</code> — 管理后台快速入口`,
+        `• <code>/stats</code> 或 <b>统计</b> — 查看今日业务与营业额数据`,
+        `• <code>/teams</code> 或 <b>车队</b> — 查看车队信息与司机`,
+        `• <code>/admin</code> 或 <b>后台</b> — 管理后台快速入口`,
         `• <code>/id</code> — 查看当前群聊或对话 ID`,
+      ].join('\n');
+
+      await sendTelegramMessage(cfg.botToken, incomingChatId, reply, buildMenuKeyboard(origin));
+    } else if (isPrivate || isMentioned || isReplyToBot) {
+      // Friendly Fallback: Always respond in private chat or when addressed in groups!
+      const reply = [
+        `<b>🤖 NEXUS · 智能调度机器人</b>`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `您好！请直接点击下方功能按钮，或输入以下快捷指令：`,
+        `• 发送 <code>/jobs</code> 或 <b>查单</b> — 查看最新订单并派车/推进状态`,
+        `• 发送 <code>/stats</code> 或 <b>统计</b> — 查看今日业务与营业额数据`,
+        `• 发送 <code>/teams</code> 或 <b>车队</b> — 查看车队信息与司机专页`,
+        `• 发送 <code>/find 关键词</code> — 搜手机、姓名、地址或单号`,
       ].join('\n');
 
       await sendTelegramMessage(cfg.botToken, incomingChatId, reply, buildMenuKeyboard(origin));
