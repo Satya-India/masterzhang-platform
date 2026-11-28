@@ -4,6 +4,7 @@ import SEO from '@/components/SEO.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import CanadianLeavesScroll from '@/components/CanadianLeavesScroll.astro';
+import NexusChatLauncher from '@/components/NexusChatLauncher.astro';
 import { type Locale } from '@/lib/i18n';
 
 interface Props {
@@ -77,6 +78,7 @@ const htmlLang = locale === 'zh' ? 'zh-CN' : 'en-CA';
       <slot />
     </main>
     <Footer {locale} />
+    <NexusChatLauncher {locale} />
 
     <script is:inline>
       (function () {

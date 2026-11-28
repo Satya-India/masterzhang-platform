@@ -3,11 +3,11 @@
  * src/components/BossLiveSync.astro
  * ---------------------------------
  * Server-rendered .astro component that syncs live HTML, CSS, and JS from
- * the Boss's ChatGPT Sandbox (https://zhang-moving-home-services.linjian375.chatgpt.site)
- * on every request, while injecting Astro enhancements (Day/Night mode, Live GPS
- * tracking buttons, Smart Admin link) and falling back to <slot /> if offline.
+ * the Boss's ChatGPT Sandbox while injecting NEXUS Moving enhancements and
+ * falling back to <slot /> if offline.
  */
 import { fetchBossPageHtml } from '@/lib/boss-sync';
+import NexusChatLauncher from '@/components/NexusChatLauncher.astro';
 
 interface Props {
   upstreamPath: string;
@@ -16,6 +16,17 @@ interface Props {
 
 const { upstreamPath, defaultLang } = Astro.props;
 const liveHtml = await fetchBossPageHtml(upstreamPath, Astro.url, defaultLang, Astro.request.headers);
+const bodyCloseIdx = liveHtml ? liveHtml.lastIndexOf('</body>') : -1;
+const liveHeadHtml = bodyCloseIdx !== -1 ? liveHtml!.slice(0, bodyCloseIdx) : liveHtml || '';
+const liveTailHtml = bodyCloseIdx !== -1 ? liveHtml!.slice(bodyCloseIdx) : '';
 ---
 
-{liveHtml ? <Fragment set:html={liveHtml} /> : <slot />}
+{liveHtml ? (
+  <>
+    <Fragment set:html={liveHeadHtml} />
+    <NexusChatLauncher locale={defaultLang || 'en'} />
+    <Fragment set:html={liveTailHtml} />
+  </>
+) : (
+  <slot />
+)}

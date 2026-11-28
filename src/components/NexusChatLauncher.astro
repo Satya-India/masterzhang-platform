@@ -1,0 +1,222 @@
+---
+import { getEnv } from '@/lib/cf-env';
+
+interface Props {
+  locale?: string;
+}
+
+const { locale = 'en' } = Astro.props;
+const env = getEnv(Astro.locals);
+const envEnabled = env.CHATBOT_ENABLED === 'true';
+let kvEmergencyDisabled = false;
+if (envEnabled && env.SESSION?.get) {
+  try {
+    kvEmergencyDisabled = (await env.SESSION.get('chatbot_emergency_disabled')) === '1';
+  } catch {}
+}
+const chatbotEnabled = envEnabled && !kvEmergencyDisabled;
+const pathname = Astro.url.pathname;
+const isExcluded = pathname.startsWith('/admin') || pathname.startsWith('/driver') || pathname.startsWith('/track');
+
+const ui =
+  locale === 'zh'
+    ? {
+        btn: 'NEXUS 搬家顾问',
+        aria: '打开 NEXUS 搬家与家居服务智能顾问',
+      }
+    : {
+        btn: 'Ask NEXUS AI',
+        aria: 'Open NEXUS Moving & Home Services Assistant',
+      };
+---
+
+{chatbotEnabled && !isExcluded && (
+  <>
+    <style is:inline id="nxm-launcher-css">
+      #nxm-chat-launcher {
+        position: fixed;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 1.25rem);
+        right: 1rem;
+        z-index: 45;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        border-radius: 9999px;
+        background: #f47614;
+        color: #ffffff;
+        padding: 0.75rem 1rem;
+        font: 700 0.875rem/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        border: 1px solid rgba(252, 211, 77, 0.65);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+        cursor: pointer;
+        contain: layout style;
+      }
+      #nxm-chat-launcher:hover { background: #ea580c; }
+      #nxm-chat-launcher[hidden] { display: none; }
+      @media (min-width: 640px) { #nxm-chat-launcher { right: 1.5rem; } }
+    </style>
+    <div id="nxm-chat-root" data-locale={locale} data-btn-text={ui.btn} data-btn-aria={ui.aria}></div>
+    <button
+      id="nxm-chat-launcher"
+      type="button"
+      aria-label={ui.aria}
+      aria-expanded="false"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+      <span>{ui.btn}</span>
+    </button>
+
+    <script>
+      (function () {
+        const w = window as any;
+        if (w.__nxmLauncherSingleton) return;
+        w.__nxmLauncherSingleton = true;
+
+        const initBtn = document.getElementById('nxm-chat-launcher') as HTMLButtonElement | null;
+        const initRoot = document.getElementById('nxm-chat-root') as HTMLElement | null;
+        const defaultLocale = initRoot?.getAttribute('data-locale') || 'en';
+        const btnText = initRoot?.getAttribute('data-btn-text') || (defaultLocale === 'zh' ? 'NEXUS 搬家顾问' : 'Ask NEXUS AI');
+        const btnAria = initRoot?.getAttribute('data-btn-aria') || 'Open NEXUS Moving & Home Services Assistant';
+        const iconSvg = initBtn?.querySelector('svg')?.outerHTML || '';
+
+        let mounted = false;
+        let mountedRoot: HTMLElement | null = null;
+        let reopenFnRef: (() => void) | null = null;
+        let rafPending = false;
+        let obs: MutationObserver | null = null;
+        let obsDisconnected = false;
+        const stats = { mutationsHandled: 0, active: false };
+        w.__nxmObserverStats = stats;
+
+        function dedupeById(id: string) {
+          const all = document.querySelectorAll(`[id="${id}"]`);
+          for (let i = 1; i < all.length; i++) all[i].remove();
+        }
+
+        function getOrCreateRoot(): HTMLElement {
+          dedupeById('nxm-chat-root');
+          let r = document.getElementById('nxm-chat-root') as HTMLElement | null;
+          if (!r) {
+            r = document.createElement('div');
+            r.id = 'nxm-chat-root';
+            r.setAttribute('data-locale', defaultLocale);
+            document.body?.appendChild(r);
+          }
+          return r;
+        }
+
+        function getOrCreateBtn(): HTMLButtonElement {
+          dedupeById('nxm-chat-launcher');
+          let b = document.getElementById('nxm-chat-launcher') as HTMLButtonElement | null;
+          if (!b) {
+            b = document.createElement('button');
+            b.id = 'nxm-chat-launcher';
+            b.type = 'button';
+            b.setAttribute('aria-label', btnAria);
+            b.setAttribute('aria-expanded', mounted ? 'true' : 'false');
+            b.innerHTML = `${iconSvg}<span>${btnText}</span>`;
+            document.body?.appendChild(b);
+          }
+          return b;
+        }
+
+        async function onLauncherClick() {
+          const b = getOrCreateBtn();
+          const r = getOrCreateRoot();
+          if (mountedRoot && mountedRoot !== r) {
+            mounted = false;
+            mountedRoot = null;
+            reopenFnRef = null;
+          }
+          if (reopenFnRef) {
+            b.hidden = true;
+            b.setAttribute('aria-expanded', 'true');
+            reopenFnRef();
+            return;
+          }
+          if (mounted) return;
+          mounted = true;
+          b.setAttribute('aria-expanded', 'true');
+          b.setAttribute('aria-busy', 'true');
+          try {
+            const langFromDom = (document.documentElement.lang || '').toLowerCase().startsWith('zh') ? 'zh' : '';
+            const locale = langFromDom || defaultLocale;
+            const mod = await import('./nexus-chat-panel');
+            const currentRoot = getOrCreateRoot();
+            const currentButton = getOrCreateBtn();
+            mountedRoot = currentRoot;
+            currentButton.hidden = true;
+            currentButton.removeAttribute('aria-busy');
+            mod.mountNexusChatPanel(currentRoot, {
+              locale,
+              onMinimize: () => {
+                const curBtn = getOrCreateBtn();
+                curBtn.hidden = false;
+                curBtn.setAttribute('aria-expanded', 'false');
+              },
+              onReopenReady: (reopenFn: () => void) => {
+                reopenFnRef = reopenFn;
+              },
+            });
+          } catch {
+            mounted = false;
+            mountedRoot = null;
+            const currentButton = getOrCreateBtn();
+            currentButton.hidden = false;
+            currentButton.setAttribute('aria-expanded', 'false');
+            currentButton.removeAttribute('aria-busy');
+          }
+        }
+
+        function ensureAttached() {
+          if (!document.body) return;
+          if (!document.getElementById('nxm-launcher-css')) {
+            const st = document.createElement('style');
+            st.id = 'nxm-launcher-css';
+            st.textContent = '#nxm-chat-launcher{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 1.25rem);right:1rem;z-index:45;display:inline-flex;align-items:center;gap:.5rem;border-radius:9999px;background:#f47614;color:#fff;padding:.75rem 1rem;font:700 .875rem/1 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border:1px solid rgba(252,211,77,.65);box-shadow:0 10px 25px rgba(0,0,0,.35);cursor:pointer;contain:layout style}#nxm-chat-launcher:hover{background:#ea580c}#nxm-chat-launcher[hidden]{display:none}@media(min-width:640px){#nxm-chat-launcher{right:1.5rem}}';
+            document.head?.appendChild(st);
+          }
+          getOrCreateRoot();
+          const b = getOrCreateBtn();
+          if (!(b as any).__nxmBound) {
+            (b as any).__nxmBound = true;
+            b.addEventListener('click', onLauncherClick);
+          }
+        }
+
+        function stopObserver() {
+          if (obs && !obsDisconnected) {
+            obs.disconnect();
+            obsDisconnected = true;
+            stats.active = false;
+          }
+        }
+
+        ensureAttached();
+        window.addEventListener('pageshow', ensureAttached);
+        document.addEventListener('astro:page-load', ensureAttached);
+
+        // Observe ONLY direct body children (subtree:false) during initial hydration window, then auto-disconnect cleanly.
+        if (typeof MutationObserver !== 'undefined' && document.body) {
+          obs = new MutationObserver(() => {
+            stats.mutationsHandled++;
+            if (rafPending) return;
+            rafPending = true;
+            requestAnimationFrame(() => {
+              rafPending = false;
+              if (!document.getElementById('nxm-chat-launcher') || !document.getElementById('nxm-chat-root') || document.querySelectorAll('#nxm-chat-launcher').length > 1) {
+                ensureAttached();
+              }
+            });
+          });
+          obs.observe(document.body, { childList: true });
+          stats.active = true;
+          setTimeout(stopObserver, 6000);
+          window.addEventListener('pagehide', stopObserver, { once: true });
+        }
+      })();
+    </script>
+  </>
+)}

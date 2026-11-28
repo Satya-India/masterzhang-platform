@@ -38,6 +38,7 @@ function isBossStaticAssetPath(pathname: string): boolean {
 
 function isLocalAstroRoute(pathname: string): boolean {
   return (
+    pathname.startsWith('/_astro/') ||
     pathname.startsWith('/admin') ||
     pathname.startsWith('/driver') ||
     pathname.startsWith('/track') ||
