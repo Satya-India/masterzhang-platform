@@ -1,3 +1,4 @@
+import { characterCount, INPUT_CHARACTER_LIMIT, inputLimitMessage, validateInput } from '../lib/text-policy.mjs';
 /**
  * Zero-dependency lazy-loaded NEXUS Moving & Home Services Assistant Panel.
  * Injects scoped styles lazily on first open so both BossLiveSync upstream HTML and local Astro
@@ -9,7 +10,7 @@ const UI_COPY = {
     title: 'NEXUS Moving & Home Services',
     subtitle: 'GTA Dispatch · Est. Estimates · Moving / Cleaning / Junk / Snow',
     welcome:
-      'Hello! Ask me about NEXUS Moving hourly truck & crew rates ($60/hr Cargo Van+1, $100–$190/hr Box Truck crews), move-out cleaning, junk removal, GTA/York Region vs. long-distance quotes, or prepare your service plan.',
+      'Hi! Planning a move, cleaning or junk removal? Tell me what you need, and I can help with the details.',
     estimator: 'Live Estimator',
     bundles: 'Moving Bundles',
     call: 'Call +1 (416) 846-3253',
@@ -29,7 +30,7 @@ const UI_COPY = {
     title: 'NEXUS 搬家与家居服务顾问',
     subtitle: '大多伦多 GTA 调度 · 搬家 / 退租保洁 / 垃圾清运 / 除雪',
     welcome:
-      '您好！我可以为您介绍 NEXUS 搬家时薪参考（Cargo Van+1人 $60/hr，厢式卡车2–4人 $100–$190/hr）、退租深度保洁、垃圾清运、冬季除雪、长途/商业定制报价流程，并整理预约前服务清单。',
+      '您好！需要搬家、保洁或垃圾清运吗？告诉我您的安排，我可以帮您了解费用、整理需求。',
     estimator: '在线估算器',
     bundles: '套餐组合',
     call: '致电 (416) 846-3253',
@@ -192,7 +193,6 @@ export function mountNexusChatPanel(
   const form = el('form', 'nxm-form');
   const input = el('input', 'nxm-input');
   input.type = 'text';
-  input.maxLength = 900;
   input.placeholder = copy.placeholder;
   input.setAttribute('aria-label', copy.title);
   const sendBtn = el('button', 'nxm-send', copy.send);
@@ -200,6 +200,17 @@ export function mountNexusChatPanel(
   input.disabled = limitReached;
   sendBtn.disabled = limitReached;
   form.append(input, sendBtn);
+  const characterStatus = el('div', '', '0/900');
+  characterStatus.style.cssText = 'padding:2px 12px 6px;font-size:11px;color:#64748b';
+  characterStatus.setAttribute('aria-live', 'polite');
+  function updateCharacterStatus() {
+    const count = characterCount(input.value);
+    characterStatus.textContent = count > INPUT_CHARACTER_LIMIT
+      ? `${count}/900 — ${inputLimitMessage(lang)}` : `${count}/900`;
+    characterStatus.style.color = count > INPUT_CHARACTER_LIMIT ? '#b91c1c' : '#64748b';
+    sendBtn.disabled = loading || limitReached || count > INPUT_CHARACTER_LIMIT;
+  }
+  input.addEventListener('input', updateCharacterStatus);
 
   function syncSessionUi(rem: number, reached: boolean) {
     remainingMessages = reached ? 0 : rem;
@@ -225,10 +236,12 @@ export function mountNexusChatPanel(
     e.preventDefault();
     const text = input.value.trim();
     if (!text || loading || limitReached) return;
+    if (validateInput(input.value, lang)) { updateCharacterStatus(); return; }
     const retry = pending?.text === text;
     const requestId = retry ? pending!.requestId : crypto.randomUUID();
     pending = { text, requestId };
     input.value = '';
+    updateCharacterStatus();
     if (!retry) addMessage(text, true);
     loading = true;
     sendBtn.disabled = true;
@@ -280,10 +293,10 @@ export function mountNexusChatPanel(
       addMessage(copy.fallbackErr, false);
     } finally {
       loading = false;
-      sendBtn.disabled = limitReached;
+      updateCharacterStatus();
     }
   };
 
-  aside.append(header, bar, stream, draftSummary, form);
+  aside.append(header, bar, stream, draftSummary, form, characterStatus);
   root.replaceChildren(aside);
 }

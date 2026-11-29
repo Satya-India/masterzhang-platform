@@ -1,0 +1,11 @@
+export const INPUT_CHARACTER_LIMIT: number;
+export const OUTPUT_CHARACTER_LIMIT: number;
+export const REQUEST_BYTE_LIMIT: number;
+export const RESPONSE_STYLE: string;
+export function characterCount(value: unknown): number;
+export function takeCharacters(value: unknown, limit: number): string;
+export function inputLimitMessage(locale?: string): string;
+export function validateInput(value: unknown, locale?: string): string | null;
+export function readBoundedBody(request: Request, maxBytes?: number): Promise<string>;
+export function fitCompleteText(value: unknown, limit: number, locale?: string): string;
+export function limitReply(text: unknown, options?: {suffix?: string; summary?: string; locale?: string}): string;
