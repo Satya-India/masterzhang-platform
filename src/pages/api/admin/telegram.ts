@@ -15,6 +15,7 @@ import type { APIContext } from 'astro';
 import {
   getAdminSession,
   getTelegramConfig,
+  maskSecret,
   saveTelegramConfig,
   sendTelegramMessage,
 } from '@/lib/admin';
@@ -27,9 +28,12 @@ const HEADERS = {
 
 export async function GET({ cookies, request, locals }: APIContext) {
   const env = getEnv(locals);
-  const session = getAdminSession(cookies, request, env);
-  if (!session) {
-    return new Response(JSON.stringify({ ok: false, error: '未登录' }), { status: 401, headers: HEADERS });
+  const session = await getAdminSession(cookies, request, env);
+  if (!session || (session.role !== 'admin' && session.role !== 'dispatcher')) {
+    return new Response(JSON.stringify({ ok: false, error: session ? '权限不足' : '未登录' }), {
+      status: session ? 403 : 401,
+      headers: HEADERS,
+    });
   }
 
   const kv = env?.JOBS;
@@ -38,7 +42,7 @@ export async function GET({ cookies, request, locals }: APIContext) {
   return new Response(
     JSON.stringify({
       ok: true,
-      config,
+      config: { ...config, botToken: maskSecret(config.botToken) },
     }),
     { status: 200, headers: HEADERS }
   );
@@ -46,7 +50,7 @@ export async function GET({ cookies, request, locals }: APIContext) {
 
 export async function POST({ cookies, request, url, locals }: APIContext) {
   const env = getEnv(locals);
-  const session = getAdminSession(cookies, request, env);
+  const session = await getAdminSession(cookies, request, env);
   if (!session || (session.role !== 'admin' && session.role !== 'dispatcher')) {
     return new Response(
       JSON.stringify({ ok: false, error: '仅管理员或调度员可配置 Telegram 机器人' }),
@@ -74,7 +78,8 @@ export async function POST({ cookies, request, url, locals }: APIContext) {
 
   const action = String(body.action || 'save');
   const current = await getTelegramConfig(kv, env);
-  const botToken = String(body.botToken !== undefined ? body.botToken : current.botToken).trim();
+  const rawToken = typeof body.botToken === 'string' ? body.botToken.trim() : '';
+  const botToken = rawToken && rawToken !== '••••' ? rawToken : current.botToken;
   const chatId = String(body.chatId !== undefined ? body.chatId : current.chatId).trim();
 
   // 1. Auto-detect Chat ID from latest message sent to the Bot
@@ -198,7 +203,7 @@ export async function POST({ cookies, request, url, locals }: APIContext) {
         JSON.stringify({
           ok: true,
           webhookUrl,
-          config: saved,
+          config: { ...saved, botToken: maskSecret(saved.botToken) },
           message: `✅ 已激活双向交互 Webhook (${webhookUrl})！现在您可以直接在 Telegram 点击按钮改状态、派单或发送 /jobs 查询订单。`,
         }),
         { status: 200, headers: HEADERS }
@@ -262,7 +267,7 @@ export async function POST({ cookies, request, url, locals }: APIContext) {
     return new Response(
       JSON.stringify({
         ok: true,
-        config: saved,
+        config: { ...saved, botToken: maskSecret(saved.botToken) },
         message: '🎉 测试通知已成功发送到您的 Telegram！请打开手机查看。',
       }),
       { status: 200, headers: HEADERS }
@@ -301,7 +306,7 @@ export async function POST({ cookies, request, url, locals }: APIContext) {
   return new Response(
     JSON.stringify({
       ok: true,
-      config: saved,
+      config: { ...saved, botToken: maskSecret(saved.botToken) },
       message: '✅ Telegram 机器人设置已保存！',
     }),
     { status: 200, headers: HEADERS }

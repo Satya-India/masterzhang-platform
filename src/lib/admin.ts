@@ -54,78 +54,43 @@ export interface TelegramConfig {
 
 const EMPLOYEES_KEY = 'employees:list';
 const TELEGRAM_CONFIG_KEY = 'config:telegram';
-const DEFAULT_MASTER_PASS = 'Lin@2008!';
 
-export const DEFAULT_EMPLOYEES: EmployeeRecord[] = [
-  {
-    id: 'emp-dispatch',
-    username: 'dispatch',
-    pin: '2026',
-    name: '总调度员 (Central Dispatch)',
-    role: 'dispatcher',
-    teamId: 'all',
-    vehicleLabel: 'NEXUS 中央调度中心',
-    phone: '416-555-0100',
-    active: true,
-    createdAt: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'emp-001',
-    username: '001',
-    pin: '1001',
-    name: '张师傅团队 · 001 (Master Zhang)',
-    role: 'driver',
-    teamId: '001',
-    vehicleLabel: '厢式货车 — GTA 西区 (Box Truck)',
-    phone: '416-555-0101',
-    active: true,
-    createdAt: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'emp-002',
-    username: '002',
-    pin: '1002',
-    name: '李师傅团队 · 002 (Master Li)',
-    role: 'driver',
-    teamId: '002',
-    vehicleLabel: '皮卡加拖车 — GTA 东区 (Pickup & Trailer)',
-    phone: '416-555-0102',
-    active: true,
-    createdAt: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'emp-003',
-    username: '003',
-    pin: '1003',
-    name: '王师傅团队 · 003 (Master Wang)',
-    role: 'driver',
-    teamId: '003',
-    vehicleLabel: '货运面包车 — GTA 中区 (Cargo Van)',
-    phone: '416-555-0103',
-    active: true,
-    createdAt: '2026-01-01T00:00:00.000Z',
-  },
-];
+export const DEFAULT_EMPLOYEES: EmployeeRecord[] = [];
+
+export function timingSafeEqualStr(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  if (ab.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ab.length; i++) {
+    diff |= ab[i] ^ bb[i];
+  }
+  return diff === 0;
+}
+
+export function maskSecret(value: string): string {
+  const s = String(value || '').trim();
+  if (!s) return '';
+  return '••••';
+}
 
 /* ------------------------------------------------------------------ */
 /* Employee Management                                                  */
 /* ------------------------------------------------------------------ */
 
 export async function listEmployees(kv?: KVNamespace | null): Promise<EmployeeRecord[]> {
-  if (!kv) return DEFAULT_EMPLOYEES;
+  if (!kv) return [];
   try {
     const raw = await kv.get(EMPLOYEES_KEY);
-    if (!raw) {
-      await kv.put(EMPLOYEES_KEY, JSON.stringify(DEFAULT_EMPLOYEES));
-      return DEFAULT_EMPLOYEES;
-    }
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) {
+    if (Array.isArray(parsed)) {
       return parsed as EmployeeRecord[];
     }
-    return DEFAULT_EMPLOYEES;
+    return [];
   } catch {
-    return DEFAULT_EMPLOYEES;
+    return [];
   }
 }
 
@@ -208,47 +173,74 @@ function fromBase64Url(b64url: string): string {
   return new TextDecoder().decode(bytes);
 }
 
-function encodeSession(session: AdminSession, secret: string): string {
+function getAdminSigningSecret(env: Record<string, any> | undefined): string {
+  return String(
+    env?.ADMIN_SESSION_SECRET ||
+    env?.PROJECT_CONTEXT_SECRET ||
+    env?.ADMIN_PASSWORD ||
+    ''
+  ).trim();
+}
+
+async function signSessionHmac(secret: string, payloadB64: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(`v3.${payloadB64}`));
+  return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function verifySessionHmac(secret: string, payloadB64: string, sigHex: string): Promise<boolean> {
+  if (!/^[0-9a-f]{64}$/i.test(sigHex)) return false;
+  const sigBytes = new Uint8Array(32);
+  for (let i = 0; i < 32; i++) {
+    sigBytes[i] = parseInt(sigHex.slice(i * 2, i * 2 + 2), 16);
+  }
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+  return crypto.subtle.verify('HMAC', key, sigBytes, enc.encode(`v3.${payloadB64}`));
+}
+
+async function encodeSession(session: AdminSession, secret: string): Promise<string> {
+  const nowSec = Math.floor(Date.now() / 1000);
   const payload = JSON.stringify({
     u: session.username,
     n: session.name,
     r: session.role,
     t: session.teamId,
     v: session.vehicleLabel || '',
-    s: secret.slice(0, 6),
+    iat: nowSec,
+    exp: nowSec + 60 * 60 * 24 * 14,
   });
-  return 'v2.' + toBase64Url(payload);
+  const payloadB64 = toBase64Url(payload);
+  const sigHex = await signSessionHmac(secret, payloadB64);
+  return `v3.${payloadB64}.${sigHex}`;
 }
 
-function decodeSession(cookieVal: string, secret: string): AdminSession | null {
-  if (!cookieVal) return null;
+async function decodeSession(cookieVal: string, secret: string): Promise<AdminSession | null> {
+  if (!cookieVal || !secret) return null;
 
-  // Backward compatibility: raw password in cookie
-  if (cookieVal === secret || cookieVal === DEFAULT_MASTER_PASS) {
-    return {
-      authenticated: true,
-      username: 'admin',
-      name: '系统总管理员 (Boss)',
-      role: 'admin',
-      teamId: 'all',
-      vehicleLabel: 'NEXUS 总部管理',
-    };
-  }
-
-  if (cookieVal.startsWith('v2.')) {
+  if (cookieVal.startsWith('v3.')) {
+    const parts = cookieVal.split('.');
+    if (parts.length !== 3) return null;
+    const [, payloadB64, sigHex] = parts;
+    if (!payloadB64 || !sigHex) return null;
     try {
-      const raw = fromBase64Url(cookieVal.slice(3));
+      const valid = await verifySessionHmac(secret, payloadB64, sigHex);
+      if (!valid) return null;
+      const raw = fromBase64Url(payloadB64);
       const data = JSON.parse(raw);
-      if (data && data.u && data.r) {
-        return {
-          authenticated: true,
-          username: String(data.u),
-          name: String(data.n || data.u),
-          role: (data.r as EmployeeRole) || 'driver',
-          teamId: String(data.t || 'all'),
-          vehicleLabel: String(data.v || ''),
-        };
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (!data || !data.u || !data.r || typeof data.exp !== 'number' || data.exp <= nowSec) {
+        return null;
       }
+      return {
+        authenticated: true,
+        username: String(data.u),
+        name: String(data.n || data.u),
+        role: (data.r as EmployeeRole) || 'driver',
+        teamId: String(data.t || 'all'),
+        vehicleLabel: String(data.v || ''),
+      };
     } catch {
       return null;
     }
@@ -262,16 +254,19 @@ export async function authenticateCredentials(
   usernameInput: string,
   passwordInput: string
 ): Promise<{ session: AdminSession; cookieValue: string } | null> {
-  const masterPass = String(env?.ADMIN_PASSWORD || DEFAULT_MASTER_PASS).trim();
+  const masterPass = String(env?.ADMIN_PASSWORD || '').trim();
+  const signingSecret = getAdminSigningSecret(env);
+  if (!signingSecret) return null;
+
   const cleanUser = (usernameInput || '').trim();
   const cleanPass = (passwordInput || '').trim();
-
   if (!cleanPass) return null;
 
-  // 1. Check Master Admin password (works when username is empty, 'admin', 'boss', or anything if password matches master password)
+  // 1. Check Master Admin password (strictly requires configured ADMIN_PASSWORD secret)
   if (
+    masterPass &&
     (!cleanUser || cleanUser.toLowerCase() === 'admin' || cleanUser.toLowerCase() === 'boss' || cleanUser === '管理员') &&
-    (cleanPass === masterPass || cleanPass === DEFAULT_MASTER_PASS)
+    timingSafeEqualStr(cleanPass, masterPass)
   ) {
     const session: AdminSession = {
       authenticated: true,
@@ -281,31 +276,18 @@ export async function authenticateCredentials(
       teamId: 'all',
       vehicleLabel: 'NEXUS 总部最高权限',
     };
-    return { session, cookieValue: encodeSession(session, masterPass) };
+    return { session, cookieValue: await encodeSession(session, signingSecret) };
   }
 
-  // Also allow master password even if username wasn't 'admin'
-  if (cleanPass === masterPass || cleanPass === DEFAULT_MASTER_PASS) {
-    const session: AdminSession = {
-      authenticated: true,
-      username: 'admin',
-      name: '总管理员 (Boss Admin)',
-      role: 'admin',
-      teamId: 'all',
-      vehicleLabel: 'NEXUS 总部最高权限',
-    };
-    return { session, cookieValue: encodeSession(session, masterPass) };
-  }
-
-  // 2. Check Employee list in KV
+  // 2. Check Employee list in KV (requires explicit username or teamId match)
+  if (!cleanUser) return null;
   const employees = await listEmployees(kv);
   const matched = employees.find((emp) => {
-    if (!emp.active) return false;
+    if (!emp.active || !emp.pin) return false;
     const uMatch =
       emp.username.toLowerCase() === cleanUser.toLowerCase() ||
-      emp.teamId.toLowerCase() === cleanUser.toLowerCase() ||
-      (!cleanUser && emp.pin === cleanPass);
-    return uMatch && emp.pin === cleanPass;
+      emp.teamId.toLowerCase() === cleanUser.toLowerCase();
+    return uMatch && timingSafeEqualStr(cleanPass, emp.pin);
   });
 
   if (matched) {
@@ -321,27 +303,29 @@ export async function authenticateCredentials(
       teamId: matched.teamId || 'all',
       vehicleLabel: matched.vehicleLabel,
     };
-    return { session, cookieValue: encodeSession(session, masterPass) };
+    return { session, cookieValue: await encodeSession(session, signingSecret) };
   }
 
   return null;
 }
 
-export function getAdminSession(
+export async function getAdminSession(
   cookies: { get(name: string): { value: string } | undefined },
   request: Request | undefined,
   env: Record<string, any>
-): AdminSession | null {
-  const masterPass = String(env?.ADMIN_PASSWORD || DEFAULT_MASTER_PASS).trim();
+): Promise<AdminSession | null> {
+  const signingSecret = getAdminSigningSecret(env);
+  if (!signingSecret) return null;
+
   const cookieVal = cookies.get('mz_admin')?.value;
   if (cookieVal) {
-    const decoded = decodeSession(cookieVal, masterPass);
+    const decoded = await decodeSession(cookieVal, signingSecret);
     if (decoded) return decoded;
   }
 
   const headerKey = request?.headers.get('x-admin-key');
   if (headerKey) {
-    const decoded = decodeSession(headerKey, masterPass);
+    const decoded = await decodeSession(headerKey, signingSecret);
     if (decoded) return decoded;
   }
 

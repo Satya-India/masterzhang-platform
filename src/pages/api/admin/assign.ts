@@ -13,9 +13,9 @@ import { getEnv } from '@/lib/cf-env';
 
 export async function POST({ cookies, request, url, locals }: APIContext) {
   const env = getEnv(locals);
-  const session = getAdminSession(cookies, request, env);
-  if (!session) {
-    return new Response('Unauthorized', { status: 401 });
+  const session = await getAdminSession(cookies, request, env);
+  if (!session || (session.role !== 'admin' && session.role !== 'dispatcher')) {
+    return new Response(session ? 'Forbidden' : 'Unauthorized', { status: session ? 403 : 401 });
   }
 
   const kv = env?.JOBS;

@@ -17,6 +17,14 @@ import { proxyBossAssetOrRequest } from '@/lib/boss-sync';
 
 function isBossStaticAssetPath(pathname: string): boolean {
   if (
+    pathname === '/robots.txt' ||
+    pathname === '/sitemap.xml' ||
+    pathname === '/sitemap-index.xml' ||
+    /^\/sitemap-[a-z0-9_-]+\.xml$/i.test(pathname)
+  ) {
+    return false;
+  }
+  if (
     pathname === '/site.js' ||
     pathname === '/cleaning.js' ||
     pathname.startsWith('/_next/') ||
@@ -44,8 +52,31 @@ function isLocalAstroRoute(pathname: string): boolean {
     pathname.startsWith('/track') ||
     pathname.startsWith('/locations') ||
     pathname.startsWith('/zh/locations') ||
-    pathname.startsWith('/api/')
+    pathname.startsWith('/api/') ||
+    pathname === '/robots.txt' ||
+    pathname === '/sitemap.xml' ||
+    pathname === '/sitemap-index.xml' ||
+    /^\/sitemap-[a-z0-9_-]+\.xml$/i.test(pathname)
   );
+}
+
+function withSecurityHeaders(res: Response, pathname: string): Response {
+  const headers = new Headers(res.headers);
+  headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+  headers.set('X-Content-Type-Options', 'nosniff');
+  if (!headers.has('X-Frame-Options')) {
+    headers.set('X-Frame-Options', 'SAMEORIGIN');
+  }
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()');
+  if (pathname.startsWith('/admin') || pathname.startsWith('/driver') || pathname.startsWith('/track')) {
+    headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+  return new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers,
+  });
 }
 
 export const onRequest = defineMiddleware(async (context, next) => {
@@ -53,13 +84,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const pathname = url.pathname;
 
   if (isLocalAstroRoute(pathname)) {
-    return next();
+    return withSecurityHeaders(await next(), pathname);
   }
 
   // 1. Proxy Boss static assets (/_next/*, /site.js, /bank-logos/*, /partners/*.png)
   if (isBossStaticAssetPath(pathname)) {
     const proxied = await proxyBossAssetOrRequest(request, url);
-    if (proxied) return proxied;
+    if (proxied) return withSecurityHeaders(proxied, pathname);
   }
 
   // 2. Proxy RSC client-side router requests from Boss's Vinext app
@@ -69,8 +100,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   if (isRscRequest) {
     const proxied = await proxyBossAssetOrRequest(request, url);
-    if (proxied) return proxied;
+    if (proxied) return withSecurityHeaders(proxied, pathname);
   }
 
-  return next();
+  return withSecurityHeaders(await next(), pathname);
 });

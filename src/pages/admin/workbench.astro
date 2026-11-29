@@ -6,8 +6,18 @@
  *   https://zhang-moving-home-services.linjian375.chatgpt.site/admin
  */
 import BossLiveSync from '@/components/BossLiveSync.astro';
+import { getAdminSession } from '@/lib/admin';
+import { getEnv } from '@/lib/cf-env';
 
 export const prerender = false;
+
+const env = getEnv(Astro.locals);
+const session = await getAdminSession(Astro.cookies, Astro.request, env);
+if (!session || (session.role !== 'admin' && session.role !== 'dispatcher')) {
+  return Astro.redirect('/admin/login');
+}
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+Astro.response.headers.set('Cache-Control', 'no-store, private');
 ---
 
 <BossLiveSync upstreamPath="/admin" defaultLang="zh" />

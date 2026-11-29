@@ -38,6 +38,7 @@ import {
   sendTelegramMessage,
   formatJobTelegramMessage,
   buildJobTelegramKeyboard,
+  timingSafeEqualStr,
 } from '@/lib/admin';
 import { getEnv } from '@/lib/cf-env';
 
@@ -117,6 +118,14 @@ function buildTeamsText(origin: string) {
 
 export async function POST({ request, url, locals }: APIContext) {
   const env = getEnv(locals);
+  const webhookSecret = String(env?.TELEGRAM_WEBHOOK_SECRET || '').trim();
+  if (webhookSecret) {
+    const supplied = request.headers.get('x-telegram-bot-api-secret-token')?.trim() || '';
+    if (!supplied || !timingSafeEqualStr(supplied, webhookSecret)) {
+      return new Response('Unauthorized', { status: 401 });
+    }
+  }
+
   const kv = env?.JOBS;
   if (!kv) return new Response('OK', { status: 200 });
 
@@ -132,13 +141,26 @@ export async function POST({ request, url, locals }: APIContext) {
     return new Response('OK', { status: 200 });
   }
 
+  const allowedChatIds = new Set(
+    String(cfg.chatId || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+  );
+  if (allowedChatIds.size === 0) {
+    return new Response('OK', { status: 200 });
+  }
+
   const origin = url.origin || 'https://nexusmoving.ca';
 
   // 1. Handle Inline Button Callback Queries
   if (update.callback_query) {
     const cb = update.callback_query;
     const data = String(cb.data || '');
-    const chatId = String(cb.message?.chat?.id || cfg.chatId);
+    const chatId = String(cb.message?.chat?.id || '').trim();
+    if (!chatId || !allowedChatIds.has(chatId)) {
+      return new Response('OK', { status: 200 });
+    }
     const messageId = cb.message?.message_id;
 
     try {
@@ -292,10 +314,9 @@ export async function POST({ request, url, locals }: APIContext) {
     const lower = text.toLowerCase().trim();
     const clean = lower.replace(/^\//, '').trim();
 
-    // Ensure incoming chat ID is registered in config if not already present
-    if (!cfg.chatId || !cfg.chatId.includes(incomingChatId)) {
-      const mergedChatIds = cfg.chatId ? `${cfg.chatId}, ${incomingChatId}` : incomingChatId;
-      await saveTelegramConfig(kv, { chatId: mergedChatIds, enabled: true }, env).catch(() => {});
+    // Fail-closed: only respond to pre-configured authorized owner/dispatch chats
+    if (!allowedChatIds.has(incomingChatId)) {
+      return new Response('OK', { status: 200 });
     }
 
     const isMenuCmd =

@@ -23,6 +23,23 @@ export async function POST({ request, cookies, locals }: APIContext) {
   const env = getEnv(locals);
   const kv = env?.JOBS;
 
+  const rlKv = env?.SESSION || env?.JOBS;
+  if (rlKv && typeof rlKv.get === 'function' && typeof rlKv.put === 'function') {
+    const clientIp = request.headers.get('cf-connecting-ip')?.trim() || 'unknown';
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(clientIp));
+    const ipHash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+    const bucket = Math.floor(Date.now() / 600_000);
+    const rlKey = `rl:admin_login:${ipHash}:${bucket}`;
+    const count = Number((await rlKv.get(rlKey).catch(() => null)) || '0') + 1;
+    await rlKv.put(rlKey, String(count), { expirationTtl: 600 }).catch(() => {});
+    if (count > 10) {
+      return new Response(
+        JSON.stringify({ ok: false, error: '尝试次数过多，请 10 分钟后再试' }),
+        { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '600' } }
+      );
+    }
+  }
+
   let body: { username?: string; password?: string };
   try {
     body = await request.json();

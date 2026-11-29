@@ -24,11 +24,13 @@ import { getEnv } from '@/lib/cf-env';
 import '@/styles/global.css';
 
 const env = getEnv(Astro.locals);
-const session = getAdminSession(Astro.cookies, Astro.request, env);
+const session = await getAdminSession(Astro.cookies, Astro.request, env);
 
 if (!session) {
   return Astro.redirect('/admin/login');
 }
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+Astro.response.headers.set('Cache-Control', 'no-store, private');
 
 const kv = env?.JOBS;
 let allJobs: JobRecord[] = kv ? await listJobs(kv) : [];
@@ -1058,7 +1060,7 @@ const tgConnected = Boolean(tgConfig.enabled && tgConfig.botToken && tgConfig.ch
                         </span>
                         <span>
                           <span data-i18n data-zh="登录密码/PIN：" data-en="PIN: ">登录密码/PIN：</span>
-                          <code class="text-emerald-300 font-bold">{session.role === 'admin' ? emp.pin : '••••'}</code>
+                          <code class="text-emerald-300 font-bold">••••</code>
                         </span>
                         <span>
                           <span data-i18n data-zh="车队编号：" data-en="Team: ">车队编号：</span>
@@ -1164,7 +1166,7 @@ const tgConnected = Boolean(tgConfig.enabled && tgConfig.botToken && tgConfig.ch
 
         <form id="telegram-form" class="space-y-4">
           <!-- Hidden inputs preserving token & chat in background -->
-          <input type="hidden" id="tg-bot-token" value={tgConfig.botToken || ''} />
+          <input type="hidden" id="tg-bot-token" value="" />
           <input type="hidden" id="tg-chat-id" value={tgConfig.chatId || ''} />
 
           <!-- Notification Switches (The only controls needed!) -->

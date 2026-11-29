@@ -23,22 +23,21 @@ const HEADERS = {
 
 export async function GET({ cookies, request, locals }: APIContext) {
   const env = getEnv(locals);
-  const session = getAdminSession(cookies, request, env);
-  if (!session) {
-    return new Response(JSON.stringify({ ok: false, error: '未登录' }), { status: 401, headers: HEADERS });
+  const session = await getAdminSession(cookies, request, env);
+  if (!session || (session.role !== 'admin' && session.role !== 'dispatcher')) {
+    return new Response(JSON.stringify({ ok: false, error: session ? '权限不足' : '未登录' }), {
+      status: session ? 403 : 401,
+      headers: HEADERS,
+    });
   }
 
   const kv = env?.JOBS;
   const employees = await listEmployees(kv);
 
-  // If driver role, mask PINs of other employees
-  const safeList =
-    session.role === 'admin'
-      ? employees
-      : employees.map((e) => ({
-          ...e,
-          pin: e.username === session.username ? e.pin : '••••',
-        }));
+  const safeList = employees.map((e) => ({
+    ...e,
+    pin: '••••',
+  }));
 
   return new Response(JSON.stringify({ ok: true, employees: safeList }), {
     status: 200,
@@ -48,7 +47,7 @@ export async function GET({ cookies, request, locals }: APIContext) {
 
 export async function POST({ cookies, request, locals }: APIContext) {
   const env = getEnv(locals);
-  const session = getAdminSession(cookies, request, env);
+  const session = await getAdminSession(cookies, request, env);
   if (!session || session.role !== 'admin') {
     return new Response(
       JSON.stringify({ ok: false, error: '权限不足：仅总管理员可创建或修改员工账号' }),
@@ -102,7 +101,7 @@ export async function POST({ cookies, request, locals }: APIContext) {
     active,
   });
 
-  return new Response(JSON.stringify({ ok: true, employees: updatedList }), {
+  return new Response(JSON.stringify({ ok: true, employees: updatedList.map((e) => ({ ...e, pin: '••••' })) }), {
     status: 200,
     headers: HEADERS,
   });
@@ -110,7 +109,7 @@ export async function POST({ cookies, request, locals }: APIContext) {
 
 export async function DELETE({ cookies, request, url, locals }: APIContext) {
   const env = getEnv(locals);
-  const session = getAdminSession(cookies, request, env);
+  const session = await getAdminSession(cookies, request, env);
   if (!session || session.role !== 'admin') {
     return new Response(
       JSON.stringify({ ok: false, error: '权限不足：仅总管理员可删除员工账号' }),
@@ -144,7 +143,7 @@ export async function DELETE({ cookies, request, url, locals }: APIContext) {
   }
 
   const updatedList = await deleteEmployee(kv, id);
-  return new Response(JSON.stringify({ ok: true, employees: updatedList }), {
+  return new Response(JSON.stringify({ ok: true, employees: updatedList.map((e) => ({ ...e, pin: '••••' })) }), {
     status: 200,
     headers: HEADERS,
   });

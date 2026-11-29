@@ -9,7 +9,7 @@ name = "masterzhang-platform"
 compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
 
-workers_dev = true
+workers_dev = false
 
 routes = [
   { pattern = "nexusmoving.ca", custom_domain = true },

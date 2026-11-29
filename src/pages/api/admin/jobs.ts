@@ -28,7 +28,7 @@ const HEADERS = {
 
 export async function GET({ cookies, request, locals }: APIContext) {
   const env = getEnv(locals);
-  const session = getAdminSession(cookies, request, env);
+  const session = await getAdminSession(cookies, request, env);
   if (!session) {
     return new Response(JSON.stringify({ ok: false, error: '未登录或会话已过期' }), {
       status: 401,
@@ -74,7 +74,7 @@ export async function GET({ cookies, request, locals }: APIContext) {
 
 export async function PATCH({ cookies, request, url, locals }: APIContext) {
   const env = getEnv(locals);
-  const session = getAdminSession(cookies, request, env);
+  const session = await getAdminSession(cookies, request, env);
   if (!session) {
     return new Response(JSON.stringify({ ok: false, error: '未登录或无权限' }), {
       status: 401,
@@ -114,6 +114,21 @@ export async function PATCH({ cookies, request, url, locals }: APIContext) {
       status: 404,
       headers: HEADERS,
     });
+  }
+
+  if (session.role === 'driver') {
+    const teamTag = (session.teamId || '').toLowerCase();
+    const ownsJob =
+      teamTag &&
+      ((job.assignedTeamId && job.assignedTeamId.toLowerCase() === teamTag) ||
+        (job.driverName && job.driverName.toLowerCase().includes(teamTag)) ||
+        (job.notes && job.notes.toLowerCase().includes(teamTag)));
+    if (!ownsJob) {
+      return new Response(JSON.stringify({ ok: false, error: '权限不足：仅可更新所属车队的订单' }), {
+        status: 403,
+        headers: HEADERS,
+      });
+    }
   }
 
   // Manual push to Telegram
@@ -183,7 +198,7 @@ export async function PATCH({ cookies, request, url, locals }: APIContext) {
 
 export async function DELETE({ cookies, request, url, locals }: APIContext) {
   const env = getEnv(locals);
-  const session = getAdminSession(cookies, request, env);
+  const session = await getAdminSession(cookies, request, env);
   if (!session || session.role === 'driver') {
     return new Response(JSON.stringify({ ok: false, error: '仅管理员或调度员可删除订单' }), {
       status: 403,

@@ -475,7 +475,14 @@ export async function fetchBossPageHtml(
     if (requestHeaders) {
       const incoming = requestHeaders instanceof Headers ? requestHeaders : new Headers(requestHeaders);
       const cookie = incoming.get('cookie');
-      if (cookie) headers['Cookie'] = cookie;
+      if (cookie) {
+        const sanitizedCookie = cookie
+          .split(';')
+          .map((c) => c.trim())
+          .filter((c) => c && !c.startsWith('mz_admin='))
+          .join('; ');
+        if (sanitizedCookie) headers['Cookie'] = sanitizedCookie;
+      }
       const auth = incoming.get('authorization');
       if (auth) headers['Authorization'] = auth;
     }
@@ -529,7 +536,14 @@ export async function proxyBossAssetOrRequest(request: Request, url: URL): Promi
     const auth = request.headers.get('authorization');
     if (auth) headers.set('Authorization', auth);
     const cookie = request.headers.get('cookie');
-    if (cookie) headers.set('Cookie', cookie);
+    if (cookie) {
+      const sanitizedCookie = cookie
+        .split(';')
+        .map((c) => c.trim())
+        .filter((c) => c && !c.startsWith('mz_admin='))
+        .join('; ');
+      if (sanitizedCookie) headers.set('Cookie', sanitizedCookie);
+    }
 
     // Ensure upstream CSRF check succeeds for form / API POST requests
     headers.set('Origin', BOSS_UPSTREAM_ORIGIN);

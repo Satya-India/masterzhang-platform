@@ -16,6 +16,17 @@ async function hmacHex(secret: string, msg: string): Promise<string> {
   return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+async function verifyHmacHex(secret: string, msg: string, macHex: string): Promise<boolean> {
+  if (!/^[0-9a-f]{64}$/i.test(macHex)) return false;
+  const sigBytes = new Uint8Array(32);
+  for (let i = 0; i < 32; i++) {
+    sigBytes[i] = parseInt(macHex.slice(i * 2, i * 2 + 2), 16);
+  }
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+  return crypto.subtle.verify('HMAC', key, sigBytes, enc.encode(msg));
+}
+
 async function signContextV2(secret: string, pathname: string, rawBody: string): Promise<string> {
   const enc = new TextEncoder();
   const digestBuf = await crypto.subtle.digest('SHA-256', enc.encode(rawBody));
@@ -38,7 +49,7 @@ async function resolveSignedSessionCookie(
     try {
       const [sid, expStr, mac] = decodeURIComponent(m[1]).split('.');
       const exp = Number(expStr);
-      if (sid && exp > nowSec && mac && (await hmacHex(secret, `${sid}.${exp}`)) === mac) {
+      if (sid && exp > nowSec && mac && (await verifyHmacHex(secret, `${sid}.${exp}`, mac))) {
         return { sid };
       }
     } catch {}

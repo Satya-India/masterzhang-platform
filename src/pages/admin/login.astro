@@ -9,7 +9,7 @@ import { getEnv } from '@/lib/cf-env';
 import '@/styles/global.css';
 
 const env = getEnv(Astro.locals);
-const session = getAdminSession(Astro.cookies, Astro.request, env);
+const session = await getAdminSession(Astro.cookies, Astro.request, env);
 if (session) {
   return Astro.redirect('/admin/dispatch');
 }
