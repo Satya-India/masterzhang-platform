@@ -1,48 +1,48 @@
 import { characterCount, INPUT_CHARACTER_LIMIT, inputLimitMessage, validateInput } from '../lib/text-policy.mjs';
 /**
  * Zero-dependency lazy-loaded NEXUS Moving & Home Services Assistant Panel.
- * Injects scoped styles lazily on first open so both BossLiveSync upstream HTML and local Astro
- * pages render cleanly without any Tailwind CSS dependency or pre-interaction overhead.
+ * Injects scoped styles lazily on first open and strictly locks UI copy & API locale
+ * to the active website language ('en' or 'zh'), never mixing languages.
  */
 
 const UI_COPY = {
   en: {
     title: 'NEXUS Moving & Home Services',
-    subtitle: 'GTA Dispatch · Est. Estimates · Moving / Cleaning / Junk / Snow',
+    subtitle: 'Toronto & GTA · Moving · Junk · Cleaning · Yard · Snow',
     welcome:
-      'Hi! Planning a move, cleaning or junk removal? Tell me what you need, and I can help with the details.',
+      "Hi there! Welcome to NEXUS Moving & Home Services in Toronto and the GTA. Whether you're planning a move, junk removal, home cleaning, yard care, or winter snow clearing, I'd be happy to help you check preliminary pricing or sort out the details. How can I help today?",
     estimator: 'Live Estimator',
     bundles: 'Moving Bundles',
     call: 'Call +1 (416) 846-3253',
     email: 'Email Dispatch',
-    placeholder: 'Service, rooms/size, postal area, stairs/elevator...',
+    placeholder: 'Ask a question or share area, home size, date, stairs/elevator...',
     send: 'Send',
-    thinking: 'Checking rates & dispatch rules…',
+    thinking: 'Checking our notes & dispatch info…',
     saveBrief: 'Save Plan (.txt)',
     draftPrefix: 'Plan:',
     minimizeLabel: 'Minimize NEXUS assistant',
     fallbackErr:
-      'Assistant is temporarily unavailable. Call +1 (416) 846-3253 or use the Live Estimator at /#addons.',
+      "I'm having trouble connecting right now. Please feel free to call +1 (416) 846-3253 or check the Live Estimator at /#addons.",
     noteTitle: 'NEXUS Moving & Home Services | Pre-Booking Plan (Not Submitted)',
     noteFooter: 'Next step: Confirm availability via nexusmoving.ca/#addons or call +1 (416) 846-3253.',
   },
   zh: {
-    title: 'NEXUS 搬家与家居服务顾问',
-    subtitle: '大多伦多 GTA 调度 · 搬家 / 退租保洁 / 垃圾清运 / 除雪',
+    title: '嘉禾 NEXUS 搬家与家居服务顾问',
+    subtitle: '多伦多 & GTA · 搬家 · 清运 · 清洁 · 庭院 · 铲雪',
     welcome:
-      '您好！需要搬家、保洁或垃圾清运吗？告诉我您的安排，我可以帮您了解费用、整理需求。',
+      '您好！欢迎来到嘉禾 NEXUS 搬家与家居服务。无论您想预约搬家搬运、杂物与商业箱清运、居家清洁、庭院整理，还是冬季铲雪，我都很乐意为您提供清晰、贴心的说明与参考信息。请问今天有什么可以帮您的呢？',
     estimator: '在线估算器',
     bundles: '套餐组合',
     call: '致电 (416) 846-3253',
     email: '邮件联系',
-    placeholder: '服务类型、户型/方量、邮编或区域、电梯/楼梯...',
+    placeholder: '欢迎提问，或填写区域、房型/方量、日期、楼梯/电梯情况…',
     send: '发送',
-    thinking: '正在查询服务与调度规则…',
+    thinking: '正在为您核对服务说明与参考信息…',
     saveBrief: '保存清单 (.txt)',
     draftPrefix: '清单：',
     minimizeLabel: '收起 NEXUS 顾问',
-    fallbackErr: '智能顾问暂时不可用，请直接致电 +1 (416) 846-3253 或使用 /zh/#addons 在线估算器。',
-    noteTitle: 'NEXUS Moving & Home Services | 预约前服务清单（尚未提交订单）',
+    fallbackErr: '抱歉，顾问连接暂时有点波动，欢迎随时致电 +1 (416) 846-3253 或前往 /zh/#addons 使用在线估算器。',
+    noteTitle: '嘉禾 NEXUS 搬家与家居服务 | 预约前服务清单（尚未提交订单）',
     noteFooter: '下一步：前往 nexusmoving.ca/zh/#addons 提交估算，或致电 +1 (416) 846-3253。',
   },
 } as const;
@@ -95,16 +95,22 @@ function el<K extends keyof HTMLElementTagNameMap>(
 
 export function mountNexusChatPanel(
   root: HTMLElement,
-  opts: { locale?: string; onMinimize?: () => void; onReopenReady?: (fn: () => void) => void }
+  opts: {
+    locale?: string;
+    onMinimize?: () => void;
+    onReopenReady?: (fn: () => void) => void;
+    onLocaleControllerReady?: (fn: (nextLocale: string) => void) => void;
+  }
 ) {
   injectPanelStyles();
-  const lang: 'en' | 'zh' = opts.locale === 'zh' ? 'zh' : 'en';
-  const copy = UI_COPY[lang];
+  let lang: 'en' | 'zh' = opts.locale === 'zh' ? 'zh' : 'en';
+  let copy = UI_COPY[lang];
   let loading = false;
   let pending: { text: string; requestId: string } | undefined;
   let draft: Record<string, string> = {};
   let remainingMessages = 5;
   let limitReached = false;
+  let hasUserMessages = false;
   try {
     const saved = JSON.parse(localStorage.getItem('nxm_chat_state_v1') || '{}');
     if (!saved.exp || Date.now() < saved.exp) {
@@ -118,7 +124,9 @@ export function mountNexusChatPanel(
 
   const header = el('div', 'nxm-head');
   const titleWrap = el('div');
-  titleWrap.append(el('div', 'nxm-title', copy.title), el('div', 'nxm-sub', copy.subtitle));
+  const titleEl = el('div', 'nxm-title', copy.title);
+  const subEl = el('div', 'nxm-sub', copy.subtitle);
+  titleWrap.append(titleEl, subEl);
   const closeBtn = el('button', 'nxm-close', '✕');
   closeBtn.type = 'button';
   closeBtn.setAttribute('aria-label', copy.minimizeLabel);
@@ -135,7 +143,6 @@ export function mountNexusChatPanel(
   header.append(titleWrap, headerRight);
 
   const bar = el('div', 'nxm-bar');
-  const pagePrefix = lang === 'zh' ? '/zh' : '';
   const mkLink = (label: string, href: string, cls: string, ext = false, trackChan = '') => {
     const a = el('a', cls, label);
     a.href = href;
@@ -155,12 +162,11 @@ export function mountNexusChatPanel(
     }
     return a;
   };
-  bar.append(
-    mkLink(copy.estimator, `${pagePrefix}/#addons`, 'nxm-chip est', false, 'rfq'),
-    mkLink(copy.bundles, `${pagePrefix}/#bundles`, 'nxm-chip'),
-    mkLink(copy.call, 'tel:+14168463253', 'nxm-chip call', false, 'phone'),
-    mkLink(copy.email, 'mailto:hello@nexusmovers.ca', 'nxm-chip', false, 'email')
-  );
+  const estimatorLink = mkLink(copy.estimator, lang === 'zh' ? '/zh/#addons' : '/#addons', 'nxm-chip est', false, 'rfq');
+  const bundlesLink = mkLink(copy.bundles, lang === 'zh' ? '/zh/#bundles' : '/#bundles', 'nxm-chip');
+  const callLink = mkLink(copy.call, 'tel:+14168463253', 'nxm-chip call', false, 'phone');
+  const emailLink = mkLink(copy.email, 'mailto:hello@nexusmovers.ca', 'nxm-chip', false, 'email');
+  bar.append(estimatorLink, bundlesLink, callLink, emailLink);
 
   const stream = el('div', 'nxm-stream');
   const draftSummary = el('div', 'nxm-draft hidden');
@@ -183,12 +189,14 @@ export function mountNexusChatPanel(
   draftSummary.append(draftText, downloadBtn);
 
   function addMessage(text: string, mine: boolean) {
+    if (mine) hasUserMessages = true;
     const bubble = el('div', `nxm-msg ${mine ? 'mine' : 'bot'}`, text);
     stream.append(bubble);
     stream.scrollTop = stream.scrollHeight;
+    return bubble;
   }
 
-  addMessage(copy.welcome, false);
+  const welcomeBubble = addMessage(copy.welcome, false);
 
   const form = el('form', 'nxm-form');
   const input = el('input', 'nxm-input');
@@ -211,6 +219,38 @@ export function mountNexusChatPanel(
     sendBtn.disabled = loading || limitReached || count > INPUT_CHARACTER_LIMIT;
   }
   input.addEventListener('input', updateCharacterStatus);
+
+  function applyLocale(nextLocale: string) {
+    const normalized: 'en' | 'zh' = nextLocale === 'zh' ? 'zh' : 'en';
+    if (normalized === lang) return;
+    lang = normalized;
+    copy = UI_COPY[lang];
+    const pagePrefix = lang === 'zh' ? '/zh' : '';
+    aside.setAttribute('aria-label', copy.title);
+    titleEl.textContent = copy.title;
+    subEl.textContent = copy.subtitle;
+    closeBtn.setAttribute('aria-label', copy.minimizeLabel);
+    estimatorLink.textContent = copy.estimator;
+    estimatorLink.href = `${pagePrefix}/#addons`;
+    bundlesLink.textContent = copy.bundles;
+    bundlesLink.href = `${pagePrefix}/#bundles`;
+    callLink.textContent = copy.call;
+    emailLink.textContent = copy.email;
+    downloadBtn.textContent = copy.saveBrief;
+    input.placeholder = copy.placeholder;
+    input.setAttribute('aria-label', copy.title);
+    sendBtn.textContent = copy.send;
+    if (!hasUserMessages) {
+      welcomeBubble.textContent = copy.welcome;
+    }
+    const draftParts = [draft.serviceType, draft.homeOrLoadSize, draft.postalArea, draft.targetDate].filter(Boolean);
+    if (draftParts.length) {
+      draftText.textContent = `${copy.draftPrefix} ${draftParts.join(' · ')}`;
+    }
+    updateCharacterStatus();
+  }
+
+  opts.onLocaleControllerReady?.(applyLocale);
 
   function syncSessionUi(rem: number, reached: boolean) {
     remainingMessages = reached ? 0 : rem;
@@ -237,6 +277,8 @@ export function mountNexusChatPanel(
     const text = input.value.trim();
     if (!text || loading || limitReached) return;
     if (validateInput(input.value, lang)) { updateCharacterStatus(); return; }
+    const activeLang = lang;
+    const activeCopy = UI_COPY[activeLang];
     const retry = pending?.text === text;
     const requestId = retry ? pending!.requestId : crypto.randomUUID();
     pending = { text, requestId };
@@ -245,7 +287,7 @@ export function mountNexusChatPanel(
     if (!retry) addMessage(text, true);
     loading = true;
     sendBtn.disabled = true;
-    const statusPill = el('div', 'text-xs', copy.thinking);
+    const statusPill = el('div', 'text-xs', activeCopy.thinking);
     statusPill.style.color = '#64748b';
     stream.append(statusPill);
     stream.scrollTop = stream.scrollHeight;
@@ -255,7 +297,7 @@ export function mountNexusChatPanel(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          locale: lang,
+          locale: activeLang,
           message: text,
           requestId,
           draft,
@@ -286,11 +328,11 @@ export function mountNexusChatPanel(
       }
 
       statusPill.remove();
-      addMessage(data.replyText || data.adaptiveFollow || data.error || copy.fallbackErr, false);
+      addMessage(data.replyText || data.adaptiveFollow || data.error || activeCopy.fallbackErr, false);
     } catch {
       if (!input.value) input.value = text;
       statusPill.remove();
-      addMessage(copy.fallbackErr, false);
+      addMessage(activeCopy.fallbackErr, false);
     } finally {
       loading = false;
       updateCharacterStatus();

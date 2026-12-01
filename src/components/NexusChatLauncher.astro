@@ -17,9 +17,18 @@ if (envEnabled && env.SESSION?.get) {
 const chatbotEnabled = envEnabled && !kvEmergencyDisabled;
 const pathname = Astro.url.pathname;
 const isExcluded = pathname.startsWith('/admin') || pathname.startsWith('/driver') || pathname.startsWith('/track');
+const queryLang = Astro.url.searchParams.get('lang');
+const effectiveSsrLocale =
+  queryLang === 'zh' || queryLang === 'en'
+    ? queryLang
+    : pathname === '/zh' || pathname.startsWith('/zh/')
+      ? 'zh'
+      : locale === 'zh'
+        ? 'zh'
+        : 'en';
 
 const ui =
-  locale === 'zh'
+  effectiveSsrLocale === 'zh'
     ? {
         btn: 'NEXUS 搬家顾问',
         aria: '打开 NEXUS 搬家与家居服务智能顾问',
@@ -55,7 +64,7 @@ const ui =
       #nxm-chat-launcher[hidden] { display: none; }
       @media (min-width: 640px) { #nxm-chat-launcher { right: 1.5rem; } }
     </style>
-    <div id="nxm-chat-root" data-locale={locale} data-btn-text={ui.btn} data-btn-aria={ui.aria}></div>
+    <div id="nxm-chat-root" data-locale={effectiveSsrLocale} data-btn-text={ui.btn} data-btn-aria={ui.aria}></div>
     <button
       id="nxm-chat-launcher"
       type="button"
@@ -76,19 +85,64 @@ const ui =
 
         const initBtn = document.getElementById('nxm-chat-launcher') as HTMLButtonElement | null;
         const initRoot = document.getElementById('nxm-chat-root') as HTMLElement | null;
-        const defaultLocale = initRoot?.getAttribute('data-locale') || 'en';
-        const btnText = initRoot?.getAttribute('data-btn-text') || (defaultLocale === 'zh' ? 'NEXUS 搬家顾问' : 'Ask NEXUS AI');
-        const btnAria = initRoot?.getAttribute('data-btn-aria') || 'Open NEXUS Moving & Home Services Assistant';
+        const defaultLocale = initRoot?.getAttribute('data-locale') === 'zh' ? 'zh' : 'en';
         const iconSvg = initBtn?.querySelector('svg')?.outerHTML || '';
+
+        const LAUNCHER_COPY = {
+          en: { btn: 'Ask NEXUS AI', aria: 'Open NEXUS Moving & Home Services Assistant' },
+          zh: { btn: 'NEXUS 搬家顾问', aria: '打开 NEXUS 搬家与家居服务智能顾问' },
+        } as const;
 
         let mounted = false;
         let mountedRoot: HTMLElement | null = null;
         let reopenFnRef: (() => void) | null = null;
+        let localeControllerRef: ((next: string) => void) | null = null;
         let rafPending = false;
         let obs: MutationObserver | null = null;
+        let langObs: MutationObserver | null = null;
         let obsDisconnected = false;
         const stats = { mutationsHandled: 0, active: false };
         w.__nxmObserverStats = stats;
+
+        function resolveWebsiteLocale(): 'en' | 'zh' {
+          try {
+            const urlLang = new URLSearchParams(window.location.search).get('lang');
+            if (urlLang === 'zh' || urlLang === 'en') return urlLang;
+          } catch {}
+
+          const enBtn = document.getElementById('enBtn');
+          const zhBtn = document.getElementById('zhBtn');
+          if (enBtn?.classList.contains('active') || enBtn?.getAttribute('aria-pressed') === 'true') return 'en';
+          if (zhBtn?.classList.contains('active') || zhBtn?.getAttribute('aria-pressed') === 'true') return 'zh';
+
+          const htmlLang = (document.documentElement.lang || '').trim().toLowerCase();
+          if (htmlLang.startsWith('zh')) return 'zh';
+          if (htmlLang.startsWith('en')) return 'en';
+
+          const p = window.location.pathname;
+          if (p === '/zh' || p.startsWith('/zh/')) return 'zh';
+          try {
+            const stored = localStorage.getItem('nexusLanguage');
+            if (stored === 'zh' || stored === 'en') return stored;
+          } catch {}
+          return defaultLocale;
+        }
+
+        function syncLauncherLocale() {
+          const activeLoc = resolveWebsiteLocale();
+          const copy = LAUNCHER_COPY[activeLoc];
+          const rootEl = document.getElementById('nxm-chat-root');
+          if (rootEl) rootEl.setAttribute('data-locale', activeLoc);
+          const btnEl = document.getElementById('nxm-chat-launcher');
+          if (btnEl) {
+            btnEl.setAttribute('aria-label', copy.aria);
+            const spanEl = btnEl.querySelector('span');
+            if (spanEl && spanEl.textContent !== copy.btn) {
+              spanEl.textContent = copy.btn;
+            }
+          }
+          localeControllerRef?.(activeLoc);
+        }
 
         function dedupeById(id: string) {
           const all = document.querySelectorAll(`[id="${id}"]`);
@@ -97,11 +151,12 @@ const ui =
 
         function getOrCreateRoot(): HTMLElement {
           dedupeById('nxm-chat-root');
+          const activeLoc = resolveWebsiteLocale();
           let r = document.getElementById('nxm-chat-root') as HTMLElement | null;
           if (!r) {
             r = document.createElement('div');
             r.id = 'nxm-chat-root';
-            r.setAttribute('data-locale', defaultLocale);
+            r.setAttribute('data-locale', activeLoc);
             document.body?.appendChild(r);
           }
           return r;
@@ -109,14 +164,16 @@ const ui =
 
         function getOrCreateBtn(): HTMLButtonElement {
           dedupeById('nxm-chat-launcher');
+          const activeLoc = resolveWebsiteLocale();
+          const copy = LAUNCHER_COPY[activeLoc];
           let b = document.getElementById('nxm-chat-launcher') as HTMLButtonElement | null;
           if (!b) {
             b = document.createElement('button');
             b.id = 'nxm-chat-launcher';
             b.type = 'button';
-            b.setAttribute('aria-label', btnAria);
+            b.setAttribute('aria-label', copy.aria);
             b.setAttribute('aria-expanded', mounted ? 'true' : 'false');
-            b.innerHTML = `${iconSvg}<span>${btnText}</span>`;
+            b.innerHTML = `${iconSvg}<span>${copy.btn}</span>`;
             document.body?.appendChild(b);
           }
           return b;
@@ -125,12 +182,15 @@ const ui =
         async function onLauncherClick() {
           const b = getOrCreateBtn();
           const r = getOrCreateRoot();
+          const activeLoc = resolveWebsiteLocale();
           if (mountedRoot && mountedRoot !== r) {
             mounted = false;
             mountedRoot = null;
             reopenFnRef = null;
+            localeControllerRef = null;
           }
           if (reopenFnRef) {
+            localeControllerRef?.(activeLoc);
             b.hidden = true;
             b.setAttribute('aria-expanded', 'true');
             reopenFnRef();
@@ -141,23 +201,27 @@ const ui =
           b.setAttribute('aria-expanded', 'true');
           b.setAttribute('aria-busy', 'true');
           try {
-            const langFromDom = (document.documentElement.lang || '').toLowerCase().startsWith('zh') ? 'zh' : '';
-            const locale = langFromDom || defaultLocale;
             const mod = await import('./nexus-chat-panel');
             const currentRoot = getOrCreateRoot();
             const currentButton = getOrCreateBtn();
+            const latestLoc = resolveWebsiteLocale();
             mountedRoot = currentRoot;
             currentButton.hidden = true;
             currentButton.removeAttribute('aria-busy');
             mod.mountNexusChatPanel(currentRoot, {
-              locale,
+              locale: latestLoc,
               onMinimize: () => {
                 const curBtn = getOrCreateBtn();
                 curBtn.hidden = false;
                 curBtn.setAttribute('aria-expanded', 'false');
+                syncLauncherLocale();
               },
               onReopenReady: (reopenFn: () => void) => {
                 reopenFnRef = reopenFn;
+              },
+              onLocaleControllerReady: (fn: (next: string) => void) => {
+                localeControllerRef = fn;
+                fn(resolveWebsiteLocale());
               },
             });
           } catch {
@@ -184,6 +248,7 @@ const ui =
             (b as any).__nxmBound = true;
             b.addEventListener('click', onLauncherClick);
           }
+          syncLauncherLocale();
         }
 
         function stopObserver() {
@@ -194,9 +259,30 @@ const ui =
           }
         }
 
+        function stopAllObservers() {
+          stopObserver();
+          if (langObs) {
+            langObs.disconnect();
+            langObs = null;
+          }
+        }
+
         ensureAttached();
+        requestAnimationFrame(syncLauncherLocale);
         window.addEventListener('pageshow', ensureAttached);
         document.addEventListener('astro:page-load', ensureAttached);
+        document.addEventListener('DOMContentLoaded', syncLauncherLocale);
+        document.addEventListener('click', (ev) => {
+          const target = ev.target as Element | null;
+          if (target?.closest?.('#zhBtn, #enBtn, [data-lang]')) {
+            requestAnimationFrame(syncLauncherLocale);
+          }
+        });
+
+        if (typeof MutationObserver !== 'undefined') {
+          langObs = new MutationObserver(() => syncLauncherLocale());
+          langObs.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+        }
 
         // Observe ONLY direct body children (subtree:false) during initial hydration window, then auto-disconnect cleanly.
         if (typeof MutationObserver !== 'undefined' && document.body) {
@@ -214,7 +300,7 @@ const ui =
           obs.observe(document.body, { childList: true });
           stats.active = true;
           setTimeout(stopObserver, 6000);
-          window.addEventListener('pagehide', stopObserver, { once: true });
+          window.addEventListener('pagehide', stopAllObservers, { once: true });
         }
       })();
     </script>
